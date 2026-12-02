@@ -1,4 +1,3 @@
-// lib/api/strategies.ts
 import { Strategy } from '@/app/webtool/strategy/types'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
@@ -11,13 +10,23 @@ function getAuthHeaders(): HeadersInit {
   }
 }
 
-/**
- * Fetch strategies with pagination from the subscription-gated backend API.
- */
-export async function fetchStrategies(params?: {
-  page?: number
-  limit?: number
-}): Promise<{ strategies: Strategy[]; hasMore: boolean }> {
+export interface PaginatedStrategiesResult {
+  strategies: Strategy[]
+  total: number
+  page: number
+  limit: number
+  hasMore: boolean
+}
+
+export async function fetchStrategies(
+  params?: {
+    page?: number
+    limit?: number
+    search?: string
+    category?: string
+  },
+  signal?: AbortSignal
+): Promise<PaginatedStrategiesResult> {
   const page = params?.page ?? 1
   const limit = params?.limit ?? 12
 
@@ -25,8 +34,16 @@ export async function fetchStrategies(params?: {
   queryParams.append('page', String(page))
   queryParams.append('limit', String(limit))
 
-  const res = await fetch(`${API_URL}/api/strategies?${queryParams}`, {
+  if (params?.search?.trim()) {
+    queryParams.append('search', params.search.trim())
+  }
+  if (params?.category && params.category !== 'All') {
+    queryParams.append('category', params.category)
+  }
+
+  const res = await fetch(`${API_URL}/api/strategies?${queryParams.toString()}`, {
     headers: getAuthHeaders(),
+    signal,
   })
 
   if (res.status === 401 || res.status === 402 || res.status === 403) {
@@ -34,25 +51,30 @@ export async function fetchStrategies(params?: {
   }
   if (!res.ok) throw new Error('Failed to fetch strategies')
 
-  const data = (await res.json()) as {
-    strategies: Strategy[]
-    hasMore: boolean
-    total: number
-    page: number
-    limit: number
-  }
+  const data = (await res.json()) as PaginatedStrategiesResult
 
   return {
-    strategies: data.strategies,
-    hasMore: data.hasMore,
+    strategies: Array.isArray(data.strategies) ? data.strategies : [],
+    total: data.total ?? 0,
+    page: data.page ?? page,
+    limit: data.limit ?? limit,
+    hasMore: Boolean(data.hasMore),
   }
 }
 
-/**
- * Fetch a single strategy by ID from the subscription-gated backend API.
- */
+export async function fetchStrategyCategories(signal?: AbortSignal): Promise<string[]> {
+  const res = await fetch(`${API_URL}/api/strategies/categories`, {
+    headers: getAuthHeaders(),
+    signal,
+  })
+
+  if (!res.ok) return []
+  const data = await res.json()
+  return Array.isArray(data) ? data : []
+}
+
 export async function fetchStrategyById(id: string): Promise<Strategy | undefined> {
-  const res = await fetch(`${API_URL}/api/strategies/${id}`, {
+  const res = await fetch(`${API_URL}/api/strategies/${encodeURIComponent(id)}`, {
     headers: getAuthHeaders(),
   })
 
@@ -63,38 +85,4 @@ export async function fetchStrategyById(id: string): Promise<Strategy | undefine
   if (!res.ok) throw new Error('Failed to fetch strategy')
 
   return (await res.json()) as Strategy
-}
-
-/**
- * Fetch strategies with filters from the backend API.
- */
-export async function fetchStrategiesWithFilters(params: {
-  category?: string
-  search?: string
-  page?: number
-  limit?: number
-}): Promise<{ strategies: Strategy[]; total: number }> {
-  const queryParams = new URLSearchParams()
-  if (params.category) queryParams.append('category', params.category)
-  if (params.search) queryParams.append('search', params.search)
-  if (params.page) queryParams.append('page', String(params.page))
-  if (params.limit) queryParams.append('limit', String(params.limit))
-
-  const res = await fetch(`${API_URL}/api/strategies?${queryParams}`, {
-    headers: getAuthHeaders(),
-  })
-  if (!res.ok) throw new Error('Failed to fetch strategies')
-
-  const data = (await res.json()) as {
-    strategies: Strategy[]
-    total: number
-    page: number
-    limit: number
-    hasMore: boolean
-  }
-
-  return {
-    strategies: data.strategies,
-    total: data.total,
-  }
 }

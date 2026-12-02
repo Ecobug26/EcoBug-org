@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,16 +36,29 @@ public class StrategyController {
     public ResponseEntity<StrategyPaginationResponse> getAllStrategies(
             Authentication authentication,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int limit) {
 
         subscriptionGuard.requireActiveSubscription(authentication);
 
-        Pageable pageable = PageRequest.of(Math.max(0, page - 1), Math.max(1, limit));
+        int safePage = Math.max(0, page - 1);
+        int safeLimit = Math.min(Math.max(1, limit), 100);
+        Pageable pageable = PageRequest.of(safePage, safeLimit, Sort.by("title").ascending());
+
+        String normalizedCategory = (category != null && !category.trim().isEmpty() && !category.equalsIgnoreCase("All"))
+                ? category.trim()
+                : null;
+        String normalizedSearch = (search != null && !search.trim().isEmpty())
+                ? search.trim()
+                : null;
 
         Page<Strategy> strategyPage;
-        if (category != null && !category.isEmpty()) {
-            strategyPage = strategyRepository.findByCategoryIgnoreCase(category, pageable);
+        if (normalizedSearch != null) {
+            strategyPage = strategyRepository.searchAndFilterStrategies(
+                    normalizedCategory, normalizedSearch, pageable);
+        } else if (normalizedCategory != null) {
+            strategyPage = strategyRepository.findByCategoryIgnoreCase(normalizedCategory, pageable);
         } else {
             strategyPage = strategyRepository.findAll(pageable);
         }
@@ -59,11 +73,18 @@ public class StrategyController {
                 dtos,
                 (int) strategyPage.getTotalElements(),
                 strategyPage.getNumber() + 1,
-                limit,
+                safeLimit,
                 hasMore
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/categories")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getAllCategories(Authentication authentication) {
+        subscriptionGuard.requireActiveSubscription(authentication);
+        return ResponseEntity.ok(strategyRepository.findAllDistinctCategories());
     }
 
     @GetMapping("/{id}")
@@ -80,7 +101,6 @@ public class StrategyController {
     }
 
     private StrategyDTO toDTO(Strategy strategy) {
-        // Force-initialize lazy keywords collection before serialization
         Hibernate.initialize(strategy.getKeywords());
         return new StrategyDTO(
                 strategy.getId(),

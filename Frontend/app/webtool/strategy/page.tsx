@@ -1,7 +1,7 @@
 'use client'
 
-import React, { Suspense, JSX } from 'react'
-import { useSearchParams } from 'next/navigation'
+import React, { Suspense, JSX, useCallback } from 'react'
+import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import AppNavbar from '@/components/shared/AppNavbar'
 import AppFooter from '@/components/shared/AppFooter'
@@ -10,25 +10,98 @@ import { offbit } from '@/components/utils/utils'
 import { StrategyLibrary } from './StrategyLibrary'
 import { useStrategies } from '@/hooks/useStrategies'
 
+const PAGE_SIZE = 12
+
 function StrategyLibrarySection() {
   const searchParams = useSearchParams()
-  const initialQuery = searchParams.get('q') ?? ''
-  const page = parseInt(searchParams.get('page') ?? '1', 10) || 1
-  const { strategies, loading, error, hasMore, setPage } = useStrategies(
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const queryParam = searchParams.get('q') ?? ''
+  const categoryParam = searchParams.get('category') ?? 'All'
+  const rawPage = Number(searchParams.get('page') ?? '1')
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1
+
+  const {
+    strategies,
+    categories,
+    loading,
+    error,
+    refetch,
+    total,
+    totalPages,
+  } = useStrategies({
     page,
-    12
+    pageSize: PAGE_SIZE,
+    search: queryParam,
+    category: categoryParam,
+  })
+
+  const updateUrlParams = useCallback(
+    (nextPage: number, nextQuery: string, nextCategory: string) => {
+      const params = new URLSearchParams(searchParams.toString())
+      const trimmed = nextQuery.trim()
+
+      if (trimmed) {
+        params.set('q', trimmed)
+      } else {
+        params.delete('q')
+      }
+
+      if (nextCategory && nextCategory !== 'All') {
+        params.set('category', nextCategory)
+      } else {
+        params.delete('category')
+      }
+
+      if (nextPage > 1) {
+        params.set('page', String(nextPage))
+      } else {
+        params.delete('page')
+      }
+
+      const qs = params.toString()
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    },
+    [pathname, router, searchParams]
+  )
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      updateUrlParams(nextPage, queryParam, categoryParam)
+    },
+    [categoryParam, queryParam, updateUrlParams]
+  )
+
+  const handleSearchCommit = useCallback(
+    (nextQuery: string) => {
+      updateUrlParams(1, nextQuery, categoryParam)
+    },
+    [categoryParam, updateUrlParams]
+  )
+
+  const handleCategoryChange = useCallback(
+    (nextCategory: string) => {
+      updateUrlParams(1, queryParam, nextCategory)
+    },
+    [queryParam, updateUrlParams]
   )
 
   return (
     <StrategyLibrary
       strategies={strategies}
+      categories={categories}
       loading={loading}
       error={error}
-      initialQuery={initialQuery}
-      hasMore={hasMore}
+      onRetry={refetch}
+      initialQuery={queryParam}
+      selectedCategory={categoryParam}
+      total={total}
       page={page}
-      setPage={setPage}
-      pageSize={12}
+      totalPages={totalPages}
+      onPageChange={handlePageChange}
+      onSearchCommit={handleSearchCommit}
+      onCategoryChange={handleCategoryChange}
     />
   )
 }
@@ -39,37 +112,38 @@ export default function StrategyPage(): JSX.Element {
       <div className='min-h-screen flex flex-col dark:bg-[#102112] relative'>
         <AppNavbar />
 
-        {/* Back Button */}
-        <div className='absolute top-24 left-4 md:top-32 md:left-8 z-50'>
-          <Link
-            href='/webtool'
-            className='inline-flex items-center gap-2 text-black dark:text-[#EAF2E4] hover:opacity-70 transition-opacity group'
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="group-hover:-translate-x-1 transition-transform"
-            >
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            <span className={`${offbit.className} text-sm md:text-base pt-1`}>BACK</span>
-          </Link>
-        </div>
-
         <main className='flex-1 flex flex-col items-center pt-28 md:pt-32 pb-16 px-2 sm:px-4'>
-          <h1
-            className={`${offbit.className} text-4xl sm:text-5xl md:text-6xl text-black dark:text-[#EAF2E4] tracking-widest uppercase font-bold text-center`}
-          >
-            WEBTOOL
-          </h1>
+          <div className='w-full max-w-5xl relative flex items-center justify-center mb-8 md:mb-10'>
+            <Link
+              href='/webtool'
+              className='absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-black dark:text-[#EAF2E4] hover:opacity-70 transition-opacity group'
+            >
+              <svg
+                width='20'
+                height='20'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='3'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                className='group-hover:-translate-x-1 transition-transform'
+              >
+                <path d='M19 12H5M12 19l-7-7 7-7' />
+              </svg>
+              <span className={`${offbit.className} text-sm md:text-base pt-1 hidden sm:inline-block`}>
+                BACK
+              </span>
+            </Link>
 
-          <div className='w-full max-w-5xl mt-8 md:mt-10 flex flex-col gap-6'>
+            <h1
+              className={`${offbit.className} text-4xl sm:text-5xl md:text-6xl text-black dark:text-[#EAF2E4] tracking-widest uppercase font-bold text-center`}
+            >
+              WEBTOOL
+            </h1>
+          </div>
+
+          <div className='w-full max-w-5xl flex flex-col gap-6'>
             <Suspense fallback={null}>
               <StrategyLibrarySection />
             </Suspense>
