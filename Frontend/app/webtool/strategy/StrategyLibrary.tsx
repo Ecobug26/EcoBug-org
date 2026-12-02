@@ -1,130 +1,152 @@
 'use client'
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { StrategyCard } from './StrategyCard'
 import { offbit } from '@/components/utils/utils'
 import { Strategy } from './types'
 import {
-  LoadingState,
   ErrorState,
   EmptyState,
 } from '@/components/shared/ui'
 
 interface StrategyLibraryProps {
   strategies: Strategy[]
+  categories: string[]
   loading?: boolean
   error?: Error | null
+  onRetry?: () => void
   initialQuery?: string
-  hasMore?: boolean
-  page?: number
-  setPage?: (page: number) => void
-  pageSize?: number
+  selectedCategory?: string
+  total: number
+  page: number
+  totalPages: number
+  onPageChange: (page: number) => void
+  onSearchCommit: (query: string) => void
+  onCategoryChange: (category: string) => void
+}
+
+function SkeletonGrid() {
+  return (
+    <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-4'>
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div
+          key={idx}
+          className='h-[290px] rounded-[24px] bg-[#C4E6A9]/60 dark:bg-[#253B25]/60 border-2 border-black/30 p-4 flex flex-col justify-between animate-pulse'
+        >
+          <div className='w-full h-36 bg-black/15 rounded-[16px]' />
+          <div className='space-y-2'>
+            <div className='h-4 bg-black/15 rounded w-3/4' />
+            <div className='h-3 bg-black/10 rounded w-full' />
+            <div className='h-3 bg-black/10 rounded w-2/3' />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export const StrategyLibrary: React.FC<StrategyLibraryProps> = ({
   strategies,
+  categories,
   loading = false,
   error = null,
+  onRetry,
   initialQuery = '',
-  hasMore = false,
-  page = 1,
-  setPage,
-  pageSize = 12,
+  selectedCategory = 'All',
+  total,
+  page,
+  totalPages,
+  onPageChange,
+  onSearchCommit,
+  onCategoryChange,
 }) => {
-  const [searchQuery, setSearchQuery] = useState<string>(initialQuery)
-  const [selectedCategory, setSelectedCategory] = useState<string>('All')
-  const [currentPage, setCurrentPage] = useState(page)
+  const [inputValue, setInputValue] = useState<string>(initialQuery)
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(strategies.map((s) => s.category))).sort(
-      (a, b) => a.localeCompare(b)
+  const resolvedCategories = useMemo(() => {
+    if (categories.length > 1) return categories
+    const unique = Array.from(new Set(strategies.map((s) => s.category))).sort((a, b) =>
+      a.localeCompare(b)
     )
     return ['All', ...unique]
-  }, [strategies])
+  }, [categories, strategies])
 
   useEffect(() => {
-    setSearchQuery(initialQuery)
+    setInputValue(initialQuery)
   }, [initialQuery])
 
-  // Reset page when filters change
   useEffect(() => {
-    setCurrentPage(1)
-    if (setPage) setPage(1)
-  }, [searchQuery, selectedCategory, setPage])
+    const trimmedInput = inputValue.trim()
+    const trimmedInitial = initialQuery.trim()
+    if (trimmedInput === trimmedInitial) return
 
-  const filteredStrategies = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+    const timer = setTimeout(() => {
+      onSearchCommit(inputValue)
+    }, 300)
 
-    return strategies.filter((strategy) => {
-      const matchesCategory =
-        selectedCategory === 'All' ||
-        strategy.category.toLowerCase() === selectedCategory.toLowerCase()
+    return () => clearTimeout(timer)
+  }, [inputValue, initialQuery, onSearchCommit])
 
-      if (!matchesCategory) return false
-      if (!query) return true
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [page, initialQuery, selectedCategory])
 
-      const matchesTitle = strategy.title.toLowerCase().includes(query)
-      const matchesCat = strategy.category.toLowerCase().includes(query)
-      const matchesKeywords = strategy.keywords.some((kw) =>
-        kw.toLowerCase().includes(query)
-      )
-      const matchesSummary = strategy.summary.toLowerCase().includes(query)
-
-      return matchesTitle || matchesCat || matchesKeywords || matchesSummary
-    })
-  }, [strategies, searchQuery, selectedCategory])
-
-  if (loading) {
-    return (
-      <main className='w-full bg-[#6DBE51] dark:bg-[#204A2A] rounded-[32px] p-3 sm:p-4 shadow-xl h-[580px] max-h-[80vh] flex items-center justify-center'>
-        <LoadingState label='Loading strategies...' />
-      </main>
-    )
-  }
-
-  if (error) {
-    return (
-      <main className='w-full bg-[#6DBE51] dark:bg-[#204A2A] rounded-[32px] p-3 sm:p-4 shadow-xl h-[580px] max-h-[80vh] flex items-center justify-center'>
-        <ErrorState
-          message={error.message || 'Failed to load strategies. Please try again.'}
-          onRetry={() => window.location.reload()}
-        />
-      </main>
-    )
+  const handleResetFilters = () => {
+    setInputValue('')
+    onSearchCommit('')
+    onCategoryChange('All')
   }
 
   return (
     <main className='w-full bg-[#6DBE51] dark:bg-[#204A2A] rounded-[32px] p-4 sm:p-6 shadow-xl flex flex-col h-[650px] max-h-[85vh]'>
-      
       {/* Top control bar */}
       <div className='flex flex-col gap-4 w-full flex-shrink-0 mb-4'>
         <div className='flex flex-col md:flex-row items-start md:items-center justify-between gap-4 w-full'>
-          
           <div className='flex items-center gap-3'>
             <h2 className={`${offbit.className} text-2xl sm:text-3xl font-bold text-white tracking-wide`}>
               STRATEGY
             </h2>
             <span className={`${offbit.className} text-xs px-3 py-1 rounded-full bg-[#1B2B1E] text-white font-bold`}>
-              {filteredStrategies.length} items
+              {loading ? '…' : `${total} items`}
             </span>
           </div>
 
           {/* Search Bar */}
           <div className='relative flex items-center w-full md:max-w-[380px] h-10'>
-            <svg className='absolute left-3 w-4 h-4 text-black dark:text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'>
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='3' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'></path>
+            <svg
+              className='absolute left-3 w-4 h-4 text-black dark:text-white pointer-events-none'
+              fill='none'
+              stroke='currentColor'
+              viewBox='0 0 24 24'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth='3'
+                d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
+              />
             </svg>
             <input
               type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder='Search'
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder='Search all strategies...'
               className='w-full h-full pl-9 pr-10 rounded-full border-2 border-black dark:border-black bg-[#5CA341] dark:bg-[#2A5C38] text-black dark:text-white text-sm font-bold focus:outline-none placeholder-black/60 dark:placeholder-white/60'
             />
-            <svg className='absolute right-3 w-4 h-4 text-black dark:text-white cursor-pointer hover:text-gray-800 dark:hover:text-gray-300' fill='none' stroke='currentColor' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'>
-              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth='3' d='M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z'></path>
-            </svg>
+            {inputValue && (
+              <button
+                type='button'
+                onClick={() => {
+                  setInputValue('')
+                  onSearchCommit('')
+                }}
+                aria-label='Clear search'
+                className='absolute right-3 text-xs font-bold text-black dark:text-white hover:opacity-70 cursor-pointer'
+              >
+                ✕
+              </button>
+            )}
           </div>
         </div>
 
@@ -133,12 +155,13 @@ export const StrategyLibrary: React.FC<StrategyLibraryProps> = ({
           <span className={`${offbit.className} text-sm text-black dark:text-white font-bold uppercase tracking-wide mr-1 flex-shrink-0`}>
             CATEGORIES:
           </span>
-          {categories.map((category) => {
-            const isSelected = selectedCategory === category
+          {resolvedCategories.map((category) => {
+            const isSelected = selectedCategory.toLowerCase() === category.toLowerCase()
             return (
               <button
                 key={category}
-                onClick={() => setSelectedCategory(category)}
+                type='button'
+                onClick={() => onCategoryChange(category)}
                 className={`${offbit.className} text-xs md:text-sm px-5 py-1.5 rounded-full transition-all cursor-pointer whitespace-nowrap font-bold ${
                   isSelected
                     ? 'bg-[#1B2B1E] text-white dark:bg-[#102112] dark:text-white shadow-sm'
@@ -153,68 +176,83 @@ export const StrategyLibrary: React.FC<StrategyLibraryProps> = ({
       </div>
 
       {/* Grid */}
-      <div className='w-full overflow-y-auto flex-1 pt-8 pr-2'>
-        <AnimatePresence mode='popLayout'>
-          {filteredStrategies.length > 0 ? (
-            <motion.div
-              key='strategy-grid'
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch pb-4'
-            >
-              {filteredStrategies.map((strategy) => (
-                <StrategyCard key={strategy.id} strategy={strategy} />
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-            >
-              <EmptyState
-                title='No Strategies Found'
-                message={`No strategy matched your search query "${searchQuery}" in category ${selectedCategory}.`}
-                onReset={() => {
-                  setSearchQuery('')
-                  setSelectedCategory('All')
-                }}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+      <div
+        ref={scrollContainerRef}
+        className='w-full overflow-y-auto flex-1 pt-8 pr-2 custom-scrollbar'
+      >
+        {loading ? (
+          <SkeletonGrid />
+        ) : error ? (
+          <ErrorState
+            message={error.message || 'Failed to load strategies. Please try again.'}
+            onRetry={onRetry}
+          />
+        ) : (
+          <AnimatePresence mode='popLayout'>
+            {strategies.length > 0 ? (
+              <motion.div
+                key={`strategy-grid-${page}-${selectedCategory}-${initialQuery}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch pb-4'
+              >
+                {strategies.map((strategy) => (
+                  <StrategyCard key={strategy.id} strategy={strategy} />
+                ))}
+              </motion.div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+              >
+                <EmptyState
+                  title='No Strategies Found'
+                  message={
+                    initialQuery
+                      ? `No strategy matched "${initialQuery}" in category ${selectedCategory}.`
+                      : `No strategies found in category ${selectedCategory}.`
+                  }
+                  onReset={handleResetFilters}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        )}
       </div>
 
       {/* Pagination */}
-      {hasMore && (
-        <div className='flex items-center justify-between gap-4 px-4 py-4 border-t border-black/20 bg-[#6DBE51] dark:bg-[#204A2A] rounded-b-[32px]'>
-          <div className='text-xs text-black dark:text-white font-bold'>
-            Showing {strategies.length} strategies
+      {!loading && !error && totalPages > 1 && (
+        <div className='flex items-center justify-between gap-4 pt-4 mt-2 border-t-2 border-black/15 flex-shrink-0'>
+          <div className={`${offbit.className} text-xs text-black dark:text-white font-bold`}>
+            Showing {strategies.length} of {total} strategies
           </div>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-3'>
             <button
-              onClick={() => {
-                const prev = Math.max(1, page - 1)
-                setCurrentPage(prev)
-                if (setPage) setPage(prev)
-              }}
-              disabled={page === 1}
-              className={`px-4 py-2 rounded-lg font-bold text-black dark:text-white transition-colors ${page === 1 ? 'bg-[#8DE056] opacity-50 cursor-not-allowed' : 'bg-[#1B2B1E] hover:bg-[#102112]'}`}
+              type='button'
+              onClick={() => onPageChange(Math.max(1, page - 1))}
+              disabled={page <= 1}
+              className={`${offbit.className} px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${
+                page <= 1
+                  ? 'bg-black/15 text-black/40 dark:bg-white/10 dark:text-white/30 cursor-not-allowed'
+                  : 'bg-[#1B2B1E] text-white hover:bg-[#102112] cursor-pointer'
+              }`}
             >
               ← Prev
             </button>
-            <span className='px-3 py-2 text-xs font-bold text-black dark:text-white'>
-              Page {page}
+            <span className={`${offbit.className} px-2 text-sm font-bold text-black dark:text-white`}>
+              Page {page} of {totalPages}
             </span>
             <button
-              onClick={() => {
-                const next = page + 1
-                setCurrentPage(next)
-                if (setPage) setPage(next)
-              }}
-              disabled={!hasMore}
-              className={`px-4 py-2 rounded-lg font-bold text-black dark:text-white transition-colors ${!hasMore ? 'bg-[#8DE056] opacity-50 cursor-not-allowed' : 'bg-[#1B2B1E] hover:bg-[#102112]'}`}
+              type='button'
+              onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+              disabled={page >= totalPages}
+              className={`${offbit.className} px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${
+                page >= totalPages
+                  ? 'bg-black/15 text-black/40 dark:bg-white/10 dark:text-white/30 cursor-not-allowed'
+                  : 'bg-[#1B2B1E] text-white hover:bg-[#102112] cursor-pointer'
+              }`}
             >
               Next →
             </button>
