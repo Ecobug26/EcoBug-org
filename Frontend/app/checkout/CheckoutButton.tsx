@@ -4,7 +4,10 @@ import { useEffect, useState, useCallback } from 'react'
 import { MonoButton } from '@/components/shared/ui'
 import { useAuth } from '@/context/AuthContext'
 
+export type PlanCode = 'EDUCATION_49' | 'EDUCATION_399' | 'PRO_49' | 'PRO_399'
+
 type CheckoutButtonProps = {
+  planCode: PlanCode
   description?: string
 }
 
@@ -52,7 +55,7 @@ async function refreshAccessToken(refreshUser: () => Promise<void>): Promise<str
   }
 }
 
-export default function CheckoutButton({ description }: CheckoutButtonProps) {
+export default function CheckoutButton({ planCode, description }: CheckoutButtonProps) {
   const { user, loading: authLoading, refreshUser } = useAuth()
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [scriptReady, setScriptReady] = useState(false)
@@ -100,15 +103,18 @@ export default function CheckoutButton({ description }: CheckoutButtonProps) {
     setStatus({ kind: 'loading' })
 
     try {
+      const payload = JSON.stringify({
+        planCode,
+        receipt: `ecobug-${planCode.toLowerCase()}-${Date.now()}`,
+      })
+
       let res = await fetch(`${API_URL}/api/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          receipt: `ecobug-${Date.now()}`,
-        }),
+        body: payload,
       })
 
       if (res.status === 401 || res.status === 403) {
@@ -123,9 +129,7 @@ export default function CheckoutButton({ description }: CheckoutButtonProps) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({
-            receipt: `ecobug-${Date.now()}`,
-          }),
+          body: payload,
         })
       }
 
@@ -140,7 +144,7 @@ export default function CheckoutButton({ description }: CheckoutButtonProps) {
         amount: data.amount,
         currency: data.currency,
         name: 'EcoBug',
-        description: description ?? 'EcoBug subscription',
+        description: description ?? data.planName ?? 'EcoBug subscription',
         order_id: data.order_id,
         prefill: {
           name: user.fullName ?? '',
@@ -221,7 +225,7 @@ export default function CheckoutButton({ description }: CheckoutButtonProps) {
         message: err instanceof Error ? err.message : 'Something went wrong. Please retry.',
       })
     }
-  }, [description, user, refreshUser])
+  }, [planCode, description, user, refreshUser])
 
   return (
     <div className='flex flex-col items-center gap-3 w-full'>

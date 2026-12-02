@@ -19,14 +19,22 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
 public class PaymentController {
 
-    private static final long MONTHLY_PLAN_AMOUNT_PAISE = 4_900L;
     private static final String CURRENCY = "INR";
+
+    private record PlanSpec(String code, String displayName, long amountPaise, int durationDays) {}
+
+    private static final Map<String, PlanSpec> PLANS = Map.of(
+            "EDUCATION_49",  new PlanSpec("EDUCATION_49",  "Education Plan (Monthly)",     4_900L,  30),
+            "EDUCATION_399", new PlanSpec("EDUCATION_399", "Education Plan (Annual)",     39_900L, 365),
+            "PRO_49",        new PlanSpec("PRO_49",        "Professional Plan (Monthly)",  4_900L,  30),
+            "PRO_399",       new PlanSpec("PRO_399",       "Professional Plan (Annual)",  39_900L, 365)
+    );
 
     private final RazorpayService razorpayService;
     private final PaymentOrderRepository orderRepository;
@@ -42,6 +50,13 @@ public class PaymentController {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
+    }
+
+    private PlanSpec resolvePlan(String rawCode) {
+        if (rawCode == null || rawCode.isBlank()) {
+            return PLANS.get("PRO_49");
+        }
+        return PLANS.get(rawCode.trim().toUpperCase(Locale.ROOT));
     }
 
     @Transactional
@@ -61,14 +76,21 @@ public class PaymentController {
                     .body(Map.of("success", false, "error", "User not found"));
         }
 
+        PlanSpec plan = resolvePlan(request == null ? null : request.getPlanCode());
+        if (plan == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "error", "Invalid subscription plan selected"));
+        }
+
         String receipt = request == null ? null : request.getReceipt();
 
         try {
             CreateOrderResponse order = razorpayService.createOrder(
-                    MONTHLY_PLAN_AMOUNT_PAISE, CURRENCY, receipt);
+                    plan.amountPaise(), CURRENCY, receipt);
 
             PaymentOrder entity = new PaymentOrder();
             entity.setRazorpayOrderId(order.getOrderId());
+            entity.setPlanCode(plan.code());
             entity.setAmountPaise(order.getAmount());
             entity.setCurrency(order.getCurrency());
             entity.setStatus("CREATED");
@@ -78,7 +100,9 @@ public class PaymentController {
             return ResponseEntity.ok(Map.of(
                     "order_id", order.getOrderId(),
                     "amount", order.getAmount(),
-                    "currency", order.getCurrency()));
+                    "currency", order.getCurrency(),
+                    "planCode", plan.code(),
+                    "planName", plan.displayName()));
         } catch (RazorpayService.RazorpayAuthException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "error", "Razorpay authentication failed"));
@@ -175,16 +199,22 @@ public class PaymentController {
         var orders = orderRepository
                 .findByUserOrderByCreatedAtDesc(user)
                 .stream()
-                .map(o -> Map.<String, Object>of(
-                        "id", o.getId(),
-                        "orderId", o.getRazorpayOrderId(),
-                        "paymentId", o.getRazorpayPaymentId() == null ? "" : o.getRazorpayPaymentId(),
-                        "amountInr", o.getAmountPaise() / 100.0,
-                        "currency", o.getCurrency(),
-                        "status", o.getStatus(),
-                        "createdAt", o.getCreatedAt().toString(),
-                        "paidAt", o.getPaidAt() == null ? "" : o.getPaidAt().toString()
-                ))
+                .map(o -> {
+                    PlanSpec spec = resolvePlan(o.getPlanCode());
+                    String planName = spec != null ? spec.displayName() : "Pro Monthly";
+                    return Map.<String, Object>of(
+                            "id", o.getId(),
+                            "orderId", o.getRazorpayOrderId(),
+                            "paymentId", o.getRazorpayPaymentId() == null ? "" : o.getRazorpayPaymentId(),
+                            "planCode", o.getPlanCode() == null ? "PRO_49" : o.getPlanCode(),
+                            "planName", planName,
+                            "amountInr", o.getAmountPaise() / 100.0,
+                            "currency", o.getCurrency(),
+                            "status", o.getStatus(),
+                            "createdAt", o.getCreatedAt().toString(),
+                            "paidAt", o.getPaidAt() == null ? "" : o.getPaidAt().toString()
+                    );
+                })
                 .toList();
 
         return ResponseEntity.ok(orders);
@@ -199,13 +229,18 @@ public class PaymentController {
         order.setPaidAt(Instant.now());
         orderRepository.save(order);
 
+        PlanSpec spec = resolvePlan(order.getPlanCode());
+        if (spec == null) {
+            spec = PLANS.get("PRO_49");
+        }
+
         User user = order.getUser();
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime base = (user.getSubscriptionExpiresAt() != null && user.getSubscriptionExpiresAt().isAfter(now))
                 ? user.getSubscriptionExpiresAt()
                 : now;
-        user.setSubscriptionPlan("PRO_MONTHLY");
-        user.setSubscriptionExpiresAt(base.plusDays(30));
+        user.setSubscriptionPlan(spec.code());
+        user.setSubscriptionExpiresAt(base.plusDays(spec.durationDays()));
         userRepository.save(user);
     }
 }

@@ -1,38 +1,109 @@
-import type { Metadata } from 'next'
+'use client'
+
+import { useState } from 'react'
 import AppNavbar from '@/components/shared/AppNavbar'
 import AppFooter from '@/components/shared/AppFooter'
 import { offbit } from '@/components/utils/utils'
-import CheckoutButton from './CheckoutButton'
+import CheckoutButton, { PlanCode } from './CheckoutButton'
 
-export const metadata: Metadata = {
-  title: 'Checkout | EcoBug',
-  description:
-    'Subscribe to an EcoBug plan with Razorpay — secure checkout for the Education and Professional plans.',
+type PlanOption = {
+  code: PlanCode
+  tier: 'Education Plan' | 'Professional Plan'
+  billing: 'Monthly (30 days)' | 'Annual (365 days)'
+  priceLabel: string
+  description: string
 }
 
-/**
- * Checkout page — reached from the plan cards' BUY buttons (link=/checkout).
- * Server component holds the page metadata; the pay flow lives in the
- * client-only CheckoutButton (Razorpay modal needs window + script access).
- */
+const PLAN_OPTIONS: PlanOption[] = [
+  {
+    code: 'EDUCATION_49',
+    tier: 'Education Plan',
+    billing: 'Monthly (30 days)',
+    priceLabel: '₹49',
+    description: 'Education Plan — ₹49 / month',
+  },
+  {
+    code: 'EDUCATION_399',
+    tier: 'Education Plan',
+    billing: 'Annual (365 days)',
+    priceLabel: '₹399',
+    description: 'Education Plan — ₹399 / year',
+  },
+  {
+    code: 'PRO_49',
+    tier: 'Professional Plan',
+    billing: 'Monthly (30 days)',
+    priceLabel: '₹49',
+    description: 'Professional Plan — ₹49 / month',
+  },
+  {
+    code: 'PRO_399',
+    tier: 'Professional Plan',
+    billing: 'Annual (365 days)',
+    priceLabel: '₹399',
+    description: 'Professional Plan — ₹399 / year',
+  },
+]
+
 export default function CheckoutPage() {
+  const [selectedCode, setSelectedCode] = useState<PlanCode>('EDUCATION_49')
+  const selectedPlan = PLAN_OPTIONS.find((p) => p.code === selectedCode) ?? PLAN_OPTIONS[0]
+
   return (
     <div className='min-h-screen flex flex-col bg-[#E9F5E0] dark:bg-[#102112]'>
       <AppNavbar />
 
       <main className='flex-1 flex flex-col items-center justify-center pt-28 md:pt-32 pb-16 px-5'>
-        <div className='w-full max-w-md bg-[#97C974] dark:bg-[#253B25] border border-black rounded-3xl p-6 sm:p-10 flex flex-col items-center gap-6'>
+        <div className='w-full max-w-lg bg-[#97C974] dark:bg-[#253B25] border border-black rounded-3xl p-6 sm:p-10 flex flex-col items-center gap-6'>
           <h1
             className={`${offbit.className} font-bold text-[40px] leading-[48px] tracking-[-0.01em] text-center text-[#1B2B1E] dark:text-[#EAF2E4]`}
           >
             CHECKOUT
           </h1>
 
-          <p className='font-geist-sans font-normal text-[16px] leading-[19.2px] tracking-[-0.01em] text-center text-[#40543F] dark:text-[#9BAE95]'>
-            EDUCATION / PROFESSIONAL PLAN — Rs. 49 per month
+          {/* 4-Plan Selector Grid */}
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 w-full'>
+            {PLAN_OPTIONS.map((plan) => {
+              const active = plan.code === selectedCode
+              return (
+                <button
+                  key={plan.code}
+                  type='button'
+                  onClick={() => setSelectedCode(plan.code)}
+                  className={`text-left rounded-2xl border p-4 transition-all ${
+                    active
+                      ? 'bg-[#1B2B1E] text-white border-black shadow-md'
+                      : 'bg-[#E9F5E0] dark:bg-[#1A2D1A] text-[#1B2B1E] dark:text-[#EAF2E4] border-black/40 hover:border-black'
+                  }`}
+                >
+                  <div className='flex items-baseline justify-between gap-2'>
+                    <span className={`${offbit.className} text-sm uppercase tracking-wider font-bold`}>
+                      {plan.tier}
+                    </span>
+                    <span className={`${offbit.className} text-lg font-bold`}>
+                      {plan.priceLabel}
+                    </span>
+                  </div>
+                  <p
+                    className={`font-geist-sans text-xs mt-1 ${
+                      active ? 'text-[#97C974]' : 'text-[#40543F] dark:text-[#9BAE95]'
+                    }`}
+                  >
+                    {plan.billing}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
+
+          <p className='font-geist-sans font-medium text-[15px] text-center text-[#1B2B1E] dark:text-[#EAF2E4]'>
+            Selected: {selectedPlan.description}
           </p>
 
-          <CheckoutButton description='EcoBug plan — Rs. 49/month' />
+          <CheckoutButton
+            planCode={selectedPlan.code}
+            description={selectedPlan.description}
+          />
         </div>
       </main>
 
