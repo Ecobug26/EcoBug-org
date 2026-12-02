@@ -16,6 +16,8 @@ public class PaymentOrder {
 
     private String razorpayPaymentId;
 
+    private String planCode; // EDUCATION_49, EDUCATION_399, PRO_49, PRO_399
+
     @Column(nullable = false)
     private Long amountPaise;
 
@@ -40,6 +42,8 @@ public class PaymentOrder {
     public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
     public String getRazorpayPaymentId() { return razorpayPaymentId; }
     public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
+    public String getPlanCode() { return planCode; }
+    public void setPlanCode(String planCode) { this.planCode = planCode; }
     public Long getAmountPaise() { return amountPaise; }
     public void setAmountPaise(Long amountPaise) { this.amountPaise = amountPaise; }
     public String getCurrency() { return currency; }
