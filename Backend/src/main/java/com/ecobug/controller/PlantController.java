@@ -1,4 +1,3 @@
-
 package com.ecobug.controller;
 
 import com.ecobug.dto.PlantAttributeDTO;
@@ -11,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -31,18 +31,30 @@ public class PlantController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public ResponseEntity<Map<String, Object>> getAllPlants(
+    public ResponseEntity<?> getAllPlants(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String colour,
             @RequestParam(required = false) String zone,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
 
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Plant> plantPage;
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("scientificName").ascending());
 
-        if (type != null || colour != null || zone != null) {
-            plantPage = plantRepository.findPlantsWithFilters(type, colour, zone, pageable);
+        String normalizedSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+        String normalizedType = (type != null && !type.trim().isEmpty()) ? type.trim() : null;
+        String normalizedColour = (colour != null && !colour.trim().isEmpty()) ? colour.trim() : null;
+        String normalizedZone = (zone != null && !zone.trim().isEmpty()) ? zone.trim() : null;
+
+        Page<Plant> plantPage;
+        if (normalizedSearch != null) {
+            plantPage = plantRepository.searchAndFilterPlants(
+                    normalizedType, normalizedColour, normalizedZone, normalizedSearch, pageable);
+        } else if (normalizedType != null || normalizedColour != null || normalizedZone != null) {
+            plantPage = plantRepository.findPlantsWithFilters(
+                    normalizedType, normalizedColour, normalizedZone, pageable);
         } else {
             plantPage = plantRepository.findAll(pageable);
         }
@@ -83,8 +95,6 @@ public class PlantController {
     }
 
     private PlantDTO toDTO(Plant plant) {
-        // Initialize lazy collections while the Hibernate session is still open
-        // (spring.jpa.open-in-view=false, so serialization happens after session close)
         if (plant.getKeywords() != null) plant.getKeywords().size();
         if (plant.getAttributes() != null) plant.getAttributes().size();
         if (plant.getImages() != null) plant.getImages().size();
@@ -111,7 +121,7 @@ public class PlantController {
                                 .collect(Collectors.toList())
                         : List.of();
 
-        PlantDTO dto = new PlantDTO(
+        return new PlantDTO(
                 plant.getId(),
                 plant.getScientificName(),
                 plant.getSubtitle(),
@@ -126,6 +136,5 @@ public class PlantController {
                 attrDTOs,
                 imageDTOs
         );
-        return dto;
     }
 }
