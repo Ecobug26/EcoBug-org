@@ -1,6 +1,6 @@
 'use client'
 
-import React, { use, useEffect, useMemo, useState } from 'react'
+import React, { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import AppNavbar from '@/components/shared/AppNavbar'
@@ -45,7 +45,6 @@ function MorePill() {
 
 function AttributeBlock({ attribute }: { attribute: PlantAttribute }) {
   const lines = attribute.lines ?? []
-  // Explicitly hide the MORE pill for 'Plant Form'
   const showMorePill = attribute.more && attribute.heading.toLowerCase() !== 'plant form'
 
   return (
@@ -64,7 +63,7 @@ function AttributeBlock({ attribute }: { attribute: PlantAttribute }) {
             const value = hasLabel ? line.slice(idx + 1).trim() : line
             return hasLabel ? (
               <p key={`${line}-${i}`} className='text-[13px] sm:text-[14px] leading-tight text-[#1E3822] dark:text-[#EAF2E4]'>
-                <span className='font-bold'>{label}:</span> <span className="font-semibold">{value}</span>
+                <span className='font-bold'>{label}:</span> <span className='font-semibold'>{value}</span>
               </p>
             ) : (
               <p key={`${line}-${i}`} className='text-[13px] sm:text-[14px] font-semibold leading-tight text-[#1E3822] dark:text-[#EAF2E4]'>
@@ -133,7 +132,6 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
         }
       } catch (err) {
         if (!cancelled) {
-          // REMOVED fallback mock data. Now strictly relies on the API.
           setError(err instanceof Error ? err : new Error('Failed to load plant'))
         }
       } finally {
@@ -153,15 +151,26 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
     setSaved(readSavedIds().includes(plantId))
   }, [plant])
 
-  const goBack = () => router.push('/webtool/plantbank')
+  const goBack = useCallback(() => {
+    const hasSameOriginReferrer =
+      typeof document !== 'undefined' &&
+      document.referrer.startsWith(window.location.origin) &&
+      document.referrer.includes('/webtool/plantbank')
+
+    if (hasSameOriginReferrer && window.history.length > 1) {
+      router.back()
+    } else {
+      router.push('/webtool/plantbank')
+    }
+  }, [router])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') router.push('/webtool/plantbank')
+      if (e.key === 'Escape') goBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [router])
+  }, [goBack])
 
   const submitSearch = () => {
     const q = search.trim()
@@ -214,7 +223,6 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
             </div>
           ) : (
             <div className='bg-[#C4E6A9] dark:bg-[#253B25] rounded-[32px] p-3 sm:p-5 shadow-[0_10px_30px_rgba(0,0,0,0.1)] relative'>
-              
               <div className='flex items-center justify-between gap-3 w-full mb-3'>
                 <button
                   type='button'
@@ -247,9 +255,9 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
                   <p className={`${offbit.className} text-xl sm:text-[22px] uppercase text-[#1E3822] dark:text-[#EAF2E4] leading-tight opacity-90`}>
                     {plant.subtitle}
                   </p>
-                  
+
                   <p className='text-[13px] sm:text-[14px] text-[#1E3822] dark:text-[#EAF2E4] mt-2 font-bold'>
-                    Common Names: <span className="font-normal uppercase ml-1">{plant.commonNames}</span>
+                    Common Names: <span className='font-normal uppercase ml-1'>{plant.commonNames}</span>
                   </p>
                 </div>
 
@@ -272,7 +280,7 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
               </div>
 
               <div className='mt-6 sm:mt-8 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6'>
-                <div className="flex-shrink-0 mb-1 md:mb-0">
+                <div className='flex-shrink-0 mb-1 md:mb-0'>
                   <h3 className='font-bold text-[15px] sm:text-[16px] text-[#1E3822] dark:text-[#EAF2E4] mb-1.5'>
                     IUCN Conservation Status:
                   </h3>
@@ -290,7 +298,6 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
                   </p>
                 </div>
               </div>
-
             </div>
           )}
         </div>

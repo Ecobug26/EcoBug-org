@@ -1,8 +1,13 @@
-// app/webtool/plantbank/usePlants.ts
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { Plant } from './types'
+
+interface UsePlantsOptions {
+  page?: number
+  pageSize?: number
+  search?: string
+}
 
 interface UsePlantsReturn {
   plants: Plant[]
@@ -13,7 +18,6 @@ interface UsePlantsReturn {
   currentPage: number
   pageSize: number
   refetch: () => void
-  setPage: (page: number) => void
 }
 
 interface PaginatedPlantsResponse {
@@ -24,48 +28,79 @@ interface PaginatedPlantsResponse {
   pageSize: number
 }
 
-export function usePlants(initialPage = 0, initialPageSize = 24): UsePlantsReturn {
+export function usePlants({
+  page = 0,
+  pageSize = 24,
+  search = '',
+}: UsePlantsOptions = {}): UsePlantsReturn {
   const [plants, setPlants] = useState<Plant[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const [totalElements, setTotalElements] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
-  const [currentPage, setCurrentPage] = useState(initialPage)
-  const [pageSize, setPageSize] = useState(initialPageSize)
+  const [currentPage, setCurrentPage] = useState(page)
+  const abortControllerRef = useRef<AbortController | null>(null)
 
-  const fetchData = useCallback(async (page: number, size: number) => {
+  const fetchData = useCallback(async () => {
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+
     setLoading(true)
     setError(null)
+
     try {
       const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
-      const res = await fetch(`${apiBase}/api/plants?page=${page}&size=${size}`, {
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      const params = new URLSearchParams({
+        page: String(page),
+        size: String(pageSize),
       })
-      if (!res.ok) {
-        throw new Error('Failed to fetch plants')
+
+      const trimmedSearch = search.trim()
+      if (trimmedSearch) {
+        params.set('search', trimmedSearch)
       }
+
+      const res = await fetch(`${apiBase}/api/plants?${params.toString()}`, {
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        signal: controller.signal,
+      })
+
+      if (!res.ok) {
+        throw new Error(`Failed to fetch plants (${res.status})`)
+      }
+
       const data: PaginatedPlantsResponse = await res.json()
       setPlants(Array.isArray(data.plants) ? data.plants : [])
       setTotalElements(data.totalElements ?? 0)
       setTotalPages(data.totalPages ?? 0)
-      setCurrentPage(data.currentPage ?? 0)
-      setPageSize(data.pageSize ?? size)
+      setCurrentPage(data.currentPage ?? page)
     } catch (err) {
-      console.warn('[usePlants] Backend offline. Passing empty array so Library can use its own mock data.')
+      if ((err as Error)?.name === 'AbortError') return
+      setError(err instanceof Error ? err : new Error('Failed to fetch plants'))
       setPlants([])
       setTotalElements(0)
       setTotalPages(0)
-      setCurrentPage(0)
-      setPageSize(size)
-      setError(null) 
     } finally {
-      setLoading(false)
+      if (!controller.signal.aborted) {
+        setLoading(false)
+      }
     }
-  }, [])
+  }, [page, pageSize, search])
 
   useEffect(() => {
-    fetchData(currentPage, pageSize)
-  }, [fetchData, currentPage, pageSize])
+    fetchData()
+    return () => abortControllerRef.current?.abort()
+  }, [fetchData])
 
-  return { plants, loading, error, totalElements, totalPages, currentPage, pageSize, refetch: () => fetchData(currentPage, pageSize), setPage: setCurrentPage }
+  return {
+    plants,
+    loading,
+    error,
+    totalElements,
+    totalPages,
+    currentPage,
+    pageSize,
+    refetch: fetchData,
+  }
 }
