@@ -106,9 +106,13 @@ function AttributeBlock({ attribute }: { attribute: PlantAttribute }) {
 function PlantGallery({
   images,
   scientificName,
+  activeIndex,
+  setActiveIndex,
 }: {
   images: PlantImage[]
   scientificName: string
+  activeIndex: number | null
+  setActiveIndex: React.Dispatch<React.SetStateAction<number | null>>
 }) {
   const sliced = images.slice(0, 3)
   const displayImages = [...sliced]
@@ -119,36 +123,145 @@ function PlantGallery({
     })
   }
 
+  useEffect(() => {
+    if (activeIndex === null) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation()
+        setActiveIndex(null)
+      } else if (e.key === 'ArrowRight') {
+        setActiveIndex((prev) =>
+          prev === null ? null : (prev + 1) % displayImages.length
+        )
+      } else if (e.key === 'ArrowLeft') {
+        setActiveIndex((prev) =>
+          prev === null
+            ? null
+            : (prev - 1 + displayImages.length) % displayImages.length
+        )
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [activeIndex, displayImages.length, setActiveIndex])
+
   return (
-    <div className='relative w-[280px] sm:w-[320px] h-[180px] sm:h-[200px] shrink-0 mx-auto lg:mx-0'>
-      <div className='absolute top-0 right-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-10'>
-        <Image
-          src={displayImages[0].imageUrl}
-          alt={scientificName}
-          fill
-          className='object-cover'
-          unoptimized
-        />
+    <>
+      <div className='relative w-[280px] sm:w-[320px] h-[180px] sm:h-[200px] shrink-0 mx-auto lg:mx-0'>
+        <button
+          type='button'
+          onClick={() => setActiveIndex(0)}
+          aria-label={`Enlarge ${scientificName} image 1`}
+          className='group absolute top-0 right-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-10 cursor-zoom-in transition-transform duration-200 hover:scale-[1.03]'
+        >
+          <Image
+            src={displayImages[0].imageUrl}
+            alt={scientificName}
+            fill
+            className='object-cover'
+            unoptimized
+          />
+        </button>
+
+        <button
+          type='button'
+          onClick={() => setActiveIndex(1)}
+          aria-label={`Enlarge ${scientificName} image 2`}
+          className='group absolute top-[40px] left-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-20 cursor-zoom-in transition-transform duration-200 hover:scale-[1.03]'
+        >
+          <Image
+            src={displayImages[1].imageUrl}
+            alt={scientificName}
+            fill
+            className='object-cover'
+            unoptimized
+          />
+        </button>
+
+        <button
+          type='button'
+          onClick={() => setActiveIndex(2)}
+          aria-label={`Enlarge ${scientificName} image 3`}
+          className='group absolute bottom-0 right-[20px] sm:right-[30px] w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-30 cursor-zoom-in transition-transform duration-200 hover:scale-[1.03]'
+        >
+          <Image
+            src={displayImages[2].imageUrl}
+            alt={scientificName}
+            fill
+            className='object-cover'
+            unoptimized
+          />
+        </button>
       </div>
-      <div className='absolute top-[40px] left-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-20'>
-        <Image
-          src={displayImages[1].imageUrl}
-          alt={scientificName}
-          fill
-          className='object-cover'
-          unoptimized
-        />
-      </div>
-      <div className='absolute bottom-0 right-[20px] sm:right-[30px] w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-30'>
-        <Image
-          src={displayImages[2].imageUrl}
-          alt={scientificName}
-          fill
-          className='object-cover'
-          unoptimized
-        />
-      </div>
-    </div>
+
+      {activeIndex !== null && displayImages[activeIndex] && (
+        <div
+          role='dialog'
+          aria-modal='true'
+          aria-label={`${scientificName} enlarged view`}
+          onClick={() => setActiveIndex(null)}
+          className='fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 sm:p-8'
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className='relative flex flex-col items-center max-w-4xl w-full gap-3'
+          >
+            <button
+              type='button'
+              onClick={() => setActiveIndex(null)}
+              aria-label='Close enlarged image'
+              className={`${offbit.className} self-end rounded-full bg-white/15 hover:bg-white/25 text-white px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wider uppercase transition-colors cursor-pointer`}
+            >
+              Close ✕
+            </button>
+
+            <div className='relative w-full h-[65vh] sm:h-[75vh] rounded-[24px] overflow-hidden bg-[#102112] border-2 border-white/20 shadow-2xl'>
+              <Image
+                src={displayImages[activeIndex].imageUrl}
+                alt={`${scientificName} (${activeIndex + 1} of ${displayImages.length})`}
+                fill
+                unoptimized
+                className='object-contain'
+              />
+            </div>
+
+            <div className='flex items-center justify-between w-full px-1 text-xs sm:text-sm text-[#EAF2E4]'>
+              <span className={`${offbit.className} uppercase tracking-wide truncate`}>
+                {scientificName}
+              </span>
+
+              <div className='flex items-center gap-2 shrink-0'>
+                <button
+                  type='button'
+                  onClick={() =>
+                    setActiveIndex(
+                      (activeIndex - 1 + displayImages.length) % displayImages.length
+                    )
+                  }
+                  className='rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1 font-geist-mono cursor-pointer'
+                >
+                  ← Prev
+                </button>
+                <span className='font-geist-mono text-[#BFD3C1]'>
+                  {activeIndex + 1} / {displayImages.length}
+                </span>
+                <button
+                  type='button'
+                  onClick={() =>
+                    setActiveIndex((activeIndex + 1) % displayImages.length)
+                  }
+                  className='rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1 font-geist-mono cursor-pointer'
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -161,6 +274,7 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const [saved, setSaved] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -218,11 +332,11 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') goBack()
+      if (e.key === 'Escape' && lightboxIndex === null) goBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [goBack])
+  }, [goBack, lightboxIndex])
 
   const submitSearch = () => {
     const q = search.trim()
@@ -323,6 +437,8 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
                 <PlantGallery
                   images={hydrated.galleryImages}
                   scientificName={hydrated.scientificName}
+                  activeIndex={lightboxIndex}
+                  setActiveIndex={setLightboxIndex}
                 />
               </div>
 
