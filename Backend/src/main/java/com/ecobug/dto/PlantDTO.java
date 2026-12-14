@@ -1,6 +1,7 @@
 package com.ecobug.dto;
 
 import java.util.List;
+import java.util.Map;
 
 public class PlantDTO {
 
@@ -15,52 +16,34 @@ public class PlantDTO {
     private List<String> keywords;
     private String iucnStatus;
     private String uses;
+
+    private String plantForm;
+    private String habitatSystem;
+    private String habitatType;
+    private String naturalHabitat;
+    private String foliageHabitat;
+    private String flowerColour;
+    private String flowerCharacteristic;
+    private String floweringFruitSeason;
+    private String fruit;
+    private String seedBearingStructure;
+    private String fruitDescription;
+    private String climateCondition;
+    private String agroClimaticZone;
+    private String soilType;
+    private String growthHabit;
+    private String growthHeight;
+    private String canopySpread;
+    private String leafDescription;
+    private String typicalLifespan;
+    private String sourceUrls;
+    private Map<String, Object> sourceData;
+
     private List<PlantAttributeDTO> attributes;
     private List<PlantImageDTO> images;
 
-    // Constructors
     public PlantDTO() {}
 
-    public PlantDTO(Long id, String scientificName, String subtitle, String commonNames,
-                    String imageUrl, String plantType, String foliageColour,
-                    String climaticZone, List<String> keywords, String iucnStatus,
-                    String uses, List<PlantAttributeDTO> attributes) {
-        this.id = id;
-        this.scientificName = scientificName;
-        this.subtitle = subtitle;
-        this.commonNames = commonNames;
-        this.imageUrl = imageUrl;
-        this.plantType = plantType;
-        this.foliageColour = foliageColour;
-        this.climaticZone = climaticZone;
-        this.keywords = keywords;
-        this.iucnStatus = iucnStatus;
-        this.uses = uses;
-        this.attributes = attributes;
-        this.images = List.of();
-    }
-
-    public PlantDTO(Long id, String scientificName, String subtitle, String commonNames,
-                    String imageUrl, String plantType, String foliageColour,
-                    String climaticZone, List<String> keywords, String iucnStatus,
-                    String uses, List<PlantAttributeDTO> attributes,
-                    List<PlantImageDTO> images) {
-        this.id = id;
-        this.scientificName = scientificName;
-        this.subtitle = subtitle;
-        this.commonNames = commonNames;
-        this.imageUrl = imageUrl;
-        this.plantType = plantType;
-        this.foliageColour = foliageColour;
-        this.climaticZone = climaticZone;
-        this.keywords = keywords;
-        this.iucnStatus = iucnStatus;
-        this.uses = uses;
-        this.attributes = attributes;
-        this.images = images != null ? images : List.of();
-    }
-
-    // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -94,14 +77,72 @@ public class PlantDTO {
     public String getUses() { return uses; }
     public void setUses(String uses) { this.uses = uses; }
 
+    public String getPlantForm() { return plantForm; }
+    public void setPlantForm(String plantForm) { this.plantForm = plantForm; }
+
+    public String getHabitatSystem() { return habitatSystem; }
+    public void setHabitatSystem(String habitatSystem) { this.habitatSystem = habitatSystem; }
+
+    public String getHabitatType() { return habitatType; }
+    public void setHabitatType(String habitatType) { this.habitatType = habitatType; }
+
+    public String getNaturalHabitat() { return naturalHabitat; }
+    public void setNaturalHabitat(String naturalHabitat) { this.naturalHabitat = naturalHabitat; }
+
+    public String getFoliageHabitat() { return foliageHabitat; }
+    public void setFoliageHabitat(String foliageHabitat) { this.foliageHabitat = foliageHabitat; }
+
+    public String getFlowerColour() { return flowerColour; }
+    public void setFlowerColour(String flowerColour) { this.flowerColour = flowerColour; }
+
+    public String getFlowerCharacteristic() { return flowerCharacteristic; }
+    public void setFlowerCharacteristic(String flowerCharacteristic) { this.flowerCharacteristic = flowerCharacteristic; }
+
+    public String getFloweringFruitSeason() { return floweringFruitSeason; }
+    public void setFloweringFruitSeason(String floweringFruitSeason) { this.floweringFruitSeason = floweringFruitSeason; }
+
+    public String getFruit() { return fruit; }
+    public void setFruit(String fruit) { this.fruit = fruit; }
+
+    public String getSeedBearingStructure() { return seedBearingStructure; }
+    public void setSeedBearingStructure(String seedBearingStructure) { this.seedBearingStructure = seedBearingStructure; }
+
+    public String getFruitDescription() { return fruitDescription; }
+    public void setFruitDescription(String fruitDescription) { this.fruitDescription = fruitDescription; }
+
+    public String getClimateCondition() { return climateCondition; }
+    public void setClimateCondition(String climateCondition) { this.climateCondition = climateCondition; }
+
+    public String getAgroClimaticZone() { return agroClimaticZone; }
+    public void setAgroClimaticZone(String agroClimaticZone) { this.agroClimaticZone = agroClimaticZone; }
+
+    public String getSoilType() { return soilType; }
+    public void setSoilType(String soilType) { this.soilType = soilType; }
+
+    public String getGrowthHabit() { return growthHabit; }
+    public void setGrowthHabit(String growthHabit) { this.growthHabit = growthHabit; }
+
+    public String getGrowthHeight() { return growthHeight; }
+    public void setGrowthHeight(String growthHeight) { this.growthHeight = growthHeight; }
+
+    public String getCanopySpread() { return canopySpread; }
+    public void setCanopySpread(String canopySpread) { this.canopySpread = canopySpread; }
+
+    public String getLeafDescription() { return leafDescription; }
+    public void setLeafDescription(String leafDescription) { this.leafDescription = leafDescription; }
+
+    public String getTypicalLifespan() { return typicalLifespan; }
+    public void setTypicalLifespan(String typicalLifespan) { this.typicalLifespan = typicalLifespan; }
+
+    public String getSourceUrls() { return sourceUrls; }
+    public void setSourceUrls(String sourceUrls) { this.sourceUrls = sourceUrls; }
+
+    public Map<String, Object> getSourceData() { return sourceData; }
+    public void setSourceData(Map<String, Object> sourceData) { this.sourceData = sourceData; }
+
     public List<PlantAttributeDTO> getAttributes() { return attributes; }
     public void setAttributes(List<PlantAttributeDTO> attributes) { this.attributes = attributes; }
 
-    public List<PlantImageDTO> getImages() {
-    return images;
-}
-
-    public void setImages(List<PlantImageDTO> images) {
-        this.images = images;
-    }
+    public List<PlantImageDTO> getImages() { return images; }
+    public void setImages(List<PlantImageDTO> images) { this.images = images != null ? images : List.of(); }
 }
