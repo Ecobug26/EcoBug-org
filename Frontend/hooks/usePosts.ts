@@ -12,33 +12,51 @@ export interface UsePostsReturn {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-/** Backend BlogPostDTO (camelCase JSON) → shape used by the UI. */
 interface BlogPostDTO {
   slug: string
   title: string
   category: string | null
   readTime: string | null
+  read_time?: string | null
   imageUrl: string | null
+  image_url?: string | null
   excerpt: string | null
   body: string[] | null
+  content?: string | null
+}
+
+function resolveBody(dto: BlogPostDTO): string[] {
+  if (Array.isArray(dto.body) && dto.body.length > 0) {
+    return dto.body
+  }
+  if (dto.content && dto.content.trim()) {
+    return dto.content
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  }
+  return []
 }
 
 function mapPost(dto: BlogPostDTO): Post {
+  const body = resolveBody(dto)
+  const fallbackExcerpt = body[0]
+    ? body[0].length > 180
+      ? `${body[0].slice(0, 177)}...`
+      : body[0]
+    : ''
+
   return {
     slug: dto.slug,
     title: dto.title,
-    category: dto.category ?? '',
-    read: dto.readTime ?? '4 min',
-    image: dto.imageUrl ?? '/images/intro.png',
-    excerpt: dto.excerpt ?? '',
-    body: Array.isArray(dto.body) ? dto.body : [],
+    category: dto.category?.trim() || 'Landscaping',
+    read: dto.readTime?.trim() || dto.read_time?.trim() || '4 min',
+    image: dto.imageUrl?.trim() || dto.image_url?.trim() || '/images/main_illu.png',
+    excerpt: dto.excerpt?.trim() || fallbackExcerpt,
+    body,
   }
 }
 
-/**
- * Hook to fetch blog posts from the backend API (/api/blogs).
- * No local fallback — surfaces an error when the API is unreachable.
- */
 export function usePosts(): UsePostsReturn {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,6 +68,7 @@ export function usePosts(): UsePostsReturn {
     try {
       const res = await fetch(`${API_URL}/api/blogs`, {
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
       })
       if (!res.ok) throw new Error('Failed to fetch posts')
       const data = (await res.json()) as BlogPostDTO[]

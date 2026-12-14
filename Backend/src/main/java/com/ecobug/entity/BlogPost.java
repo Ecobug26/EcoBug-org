@@ -2,11 +2,11 @@ package com.ecobug.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "blog_posts")
+@Table(name = "blogs")
 public class BlogPost {
 
     @Id
@@ -25,6 +25,9 @@ public class BlogPost {
     @Column(name = "read_time")
     private String readTime;
 
+    @Column(name = "read_time_minutes")
+    private Integer readTimeMinutes;
+
     @Column(name = "image_url")
     private String imageUrl;
 
@@ -35,13 +38,24 @@ public class BlogPost {
     @Column(name = "body", columnDefinition = "TEXT")
     private List<String> body;
 
+    @Column(name = "content", columnDefinition = "TEXT")
+    private String content;
+
+    @Column(name = "published_date_label")
+    private String publishedDateLabel;
+
+    @Column(name = "published_at")
+    private OffsetDateTime publishedAt;
+
+    @Column(name = "is_pinned", nullable = false)
+    private Boolean isPinned = false;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Constructors
     public BlogPost() {}
 
     public BlogPost(String slug, String title, String category, String readTime,
@@ -60,8 +74,8 @@ public class BlogPost {
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate
@@ -69,7 +83,6 @@ public class BlogPost {
         updatedAt = LocalDateTime.now();
     }
 
-    // Getters and Setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -85,6 +98,9 @@ public class BlogPost {
     public String getReadTime() { return readTime; }
     public void setReadTime(String readTime) { this.readTime = readTime; }
 
+    public Integer getReadTimeMinutes() { return readTimeMinutes; }
+    public void setReadTimeMinutes(Integer readTimeMinutes) { this.readTimeMinutes = readTimeMinutes; }
+
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
@@ -93,6 +109,18 @@ public class BlogPost {
 
     public List<String> getBody() { return body; }
     public void setBody(List<String> body) { this.body = body; }
+
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
+
+    public String getPublishedDateLabel() { return publishedDateLabel; }
+    public void setPublishedDateLabel(String publishedDateLabel) { this.publishedDateLabel = publishedDateLabel; }
+
+    public OffsetDateTime getPublishedAt() { return publishedAt; }
+    public void setPublishedAt(OffsetDateTime publishedAt) { this.publishedAt = publishedAt; }
+
+    public Boolean getIsPinned() { return isPinned != null ? isPinned : false; }
+    public void setIsPinned(Boolean isPinned) { this.isPinned = isPinned != null ? isPinned : false; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
