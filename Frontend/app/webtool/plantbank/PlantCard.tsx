@@ -10,6 +10,15 @@ interface PlantCardProps {
   plant: Plant
 }
 
+function cleanCardText(val: unknown): string | undefined {
+  if (val === null || val === undefined) return undefined
+  const str = String(val).trim()
+  if (!str) return undefined
+  const lower = str.toLowerCase()
+  if (lower === 'null' || lower === 'nan' || lower === 'none') return undefined
+  return str
+}
+
 function CardField({
   label,
   value,
@@ -19,7 +28,7 @@ function CardField({
   value?: string | null
   align?: 'left' | 'right'
 }) {
-  const displayValue = value && value.trim() ? value : '—'
+  const displayValue = cleanCardText(value) || '—'
 
   return (
     <div
@@ -41,10 +50,35 @@ function CardField({
 
 export const PlantCard: React.FC<PlantCardProps> = ({ plant }) => {
   const router = useRouter()
+  const sd = plant.sourceData
+
   const cardImageSrc =
-    plant.imageUrl && plant.imageUrl.trim()
-      ? plant.imageUrl.trim()
-      : '/images/main_illu.png'
+    cleanCardText(plant.imageUrl) ||
+    cleanCardText(plant.images?.[0]?.imageUrl) ||
+    '/images/main_illu.png'
+
+  const commonNameDisplay =
+    cleanCardText(plant.commonNames) ||
+    cleanCardText(sd?.['Common Name']) ||
+    cleanCardText(sd?.['Common Names']) ||
+    cleanCardText(plant.subtitle) ||
+    '—'
+
+  const plantTypeDisplay =
+    cleanCardText(plant.plantType) ||
+    cleanCardText(sd?.['Plant type']) ||
+    cleanCardText(sd?.['Plant Type'])
+
+  const foliageDisplay =
+    cleanCardText(plant.foliageHabitat) ||
+    cleanCardText(plant.foliageColour) ||
+    cleanCardText(sd?.['Foliage Colour'])
+
+  const climateDisplay =
+    cleanCardText(plant.climateCondition) ||
+    cleanCardText(plant.climaticZone) ||
+    cleanCardText(sd?.['Climate Condition']) ||
+    cleanCardText(sd?.['Agro Climatic Zone (India)'])
 
   const handleCardClick = () => router.push(`/webtool/plantbank/${plant.id}`)
 
@@ -73,17 +107,17 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant }) => {
           <p
             className={`${offbit.className} text-[11px] text-black dark:text-gray-300 tracking-wide uppercase mt-1 truncate`}
           >
-            {plant.subtitle || '—'}
+            {commonNameDisplay}
           </p>
         </div>
 
         <div className='flex flex-col gap-1.5 mt-2'>
-          <CardField label='PLANT TYPE' value={plant.plantType} />
-          <CardField label='FOLIAGE HABITAT' value={plant.foliageColour} />
+          <CardField label='PLANT TYPE' value={plantTypeDisplay} />
+          <CardField label='FOLIAGE HABITAT' value={foliageDisplay} />
         </div>
 
         <div className='border-t-2 border-black dark:border-white/20 pt-1.5 mt-auto flex justify-end'>
-          <CardField label='CLIMATIC CONDITION' value={plant.climaticZone} align='right' />
+          <CardField label='CLIMATIC CONDITION' value={climateDisplay} align='right' />
         </div>
       </div>
     </div>
