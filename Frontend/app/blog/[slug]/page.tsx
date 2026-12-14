@@ -14,20 +14,43 @@ interface BlogPostDTO {
   title: string
   category: string | null
   readTime: string | null
+  read_time?: string | null
   imageUrl: string | null
+  image_url?: string | null
   excerpt: string | null
   body: string[] | null
+  content?: string | null
+}
+
+function resolveBody(dto: BlogPostDTO): string[] {
+  if (Array.isArray(dto.body) && dto.body.length > 0) {
+    return dto.body
+  }
+  if (dto.content && dto.content.trim()) {
+    return dto.content
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  }
+  return []
 }
 
 function mapPost(dto: BlogPostDTO): Post {
+  const body = resolveBody(dto)
+  const fallbackExcerpt = body[0]
+    ? body[0].length > 180
+      ? `${body[0].slice(0, 177)}...`
+      : body[0]
+    : ''
+
   return {
     slug: dto.slug,
     title: dto.title,
-    category: dto.category ?? '',
-    read: dto.readTime ?? '4 min',
-    image: dto.imageUrl ?? '/images/main_illu.png',
-    excerpt: dto.excerpt ?? '',
-    body: Array.isArray(dto.body) ? dto.body : [],
+    category: dto.category?.trim() || 'Landscaping',
+    read: dto.readTime?.trim() || dto.read_time?.trim() || '4 min',
+    image: dto.imageUrl?.trim() || dto.image_url?.trim() || '/images/main_illu.png',
+    excerpt: dto.excerpt?.trim() || fallbackExcerpt,
+    body,
   }
 }
 
@@ -38,11 +61,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const post = await fetchPostFromApi(slug)
-  
+
   if (!post) {
     return { title: 'Post not found | EcoBug' }
   }
-  
+
   return { title: `${post.title} | EcoBug`, description: post.excerpt }
 }
 
@@ -67,10 +90,8 @@ export default async function ArticlePage({
   const { slug } = await params
   const post = await fetchPostFromApi(slug)
 
-  // If the API fails or post doesn't exist, trigger the 404 page
   if (!post) notFound()
 
-  // Fetch "Other articles" from the API
   let others: Post[] = []
   try {
     const res = await fetch(`${API_URL}/api/blogs`, {
@@ -82,45 +103,37 @@ export default async function ArticlePage({
       others = all.map(mapPost).filter((p) => p.slug !== post.slug).slice(0, 3)
     }
   } catch {
-    // If API fails, others will just be empty
+    // Ignore secondary list failure
   }
 
   return (
-    // Removed bg-[#FFF4DF]
     <div className='min-h-screen dark:bg-[#102112]'>
       <AppNavbar />
 
       <main className='w-full flex flex-col items-center pt-28 md:pt-36 pb-20 px-4 sm:px-8'>
-        
         <div className='w-full max-w-[1400px]'>
-          
-          {/* Back Button */}
           <Link
             href='/blog'
             className='inline-flex items-center gap-2 font-geist-mono text-sm text-[#3C6E47] dark:text-[#5FA463] hover:underline mb-8 transition-opacity hover:opacity-70'
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round'>
+              <path d='M19 12H5M12 19l-7-7 7-7' />
             </svg>
             Back to Blogs
           </Link>
 
-          {/* Text Wrapper */}
           <div className='w-full max-w-[900px] mx-auto'>
-            {/* Meta Info */}
             <div className='flex justify-center items-center gap-3 font-geist-mono text-xs md:text-sm text-[#40543F] dark:text-[#9BAE95] mb-4'>
               <span>{post.category}</span>
               <span>·</span>
               <span>{post.read}</span>
             </div>
 
-            {/* Title */}
             <h1 className={`${offbit.className} text-3xl sm:text-5xl md:text-6xl font-bold text-center text-black dark:text-[#EAF2E4] leading-[1.1] mb-10 max-w-4xl mx-auto`}>
               {post.title}
             </h1>
           </div>
 
-          {/* Hero Image */}
           <div className='w-full aspect-[2/1] md:aspect-[21/9] relative rounded-[20px] overflow-hidden mb-16 bg-gray-200 dark:bg-gray-800 shadow-sm'>
             <Image
               src={post.image}
@@ -133,25 +146,19 @@ export default async function ArticlePage({
             />
           </div>
 
-          {/* Text Wrapper */}
           <div className='w-full max-w-[900px] mx-auto'>
-            
-            {/* Content Layout */}
             <div className='grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-12'>
-              
-              {/* Left Column (Meta) */}
               <div className='flex flex-col gap-6 font-geist-sans text-sm'>
                 <div>
                   <p className='font-bold text-[#3C6E47] dark:text-[#5FA463] mb-1'>Published</p>
-                  <p className='text-black dark:text-[#EAF2E4]'>July 1, 2025</p>
+                  <p className='text-black dark:text-[#EAF2E4]'>October 20, 2026</p>
                 </div>
                 <div>
                   <p className='font-bold text-[#3C6E47] dark:text-[#5FA463] mb-1'>Author</p>
-                  <p className='text-black dark:text-[#EAF2E4]'>Ali Gartner</p>
+                  <p className='text-black dark:text-[#EAF2E4]'>EcoBug Team</p>
                 </div>
               </div>
 
-              {/* Right Column (Body) */}
               <div className='md:col-span-3 font-geist-sans text-base md:text-lg text-[#333333] dark:text-[#EAF2E4] leading-relaxed'>
                 {post.body && post.body.length > 0 ? (
                   post.body.map((para, i) => (
@@ -167,7 +174,6 @@ export default async function ArticlePage({
               </div>
             </div>
 
-            {/* Other Articles Section */}
             {others.length > 0 && (
               <div className='w-full'>
                 <div className='flex justify-between items-end mb-8'>
@@ -179,7 +185,6 @@ export default async function ArticlePage({
                   </Link>
                 </div>
 
-                {/* 3-Column Grid */}
                 <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8'>
                   {others.map((o) => (
                     <Link key={o.slug} href={`/blog/${o.slug}`} className='group flex flex-col gap-3'>
@@ -208,7 +213,6 @@ export default async function ArticlePage({
                 </div>
               </div>
             )}
-
           </div>
         </div>
       </main>

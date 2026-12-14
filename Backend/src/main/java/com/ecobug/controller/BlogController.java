@@ -6,9 +6,8 @@ import com.ecobug.repository.BlogPostRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -23,7 +22,7 @@ public class BlogController {
 
     @GetMapping
     public ResponseEntity<List<BlogPostDTO>> getAllBlogs() {
-        List<BlogPost> posts = blogPostRepository.findAll();
+        List<BlogPost> posts = blogPostRepository.findAllOrderedPinnedFirstLatestFirst();
         List<BlogPostDTO> dtos = posts.stream().map(this::toDTO).collect(Collectors.toList());
         return ResponseEntity.ok(dtos);
     }
@@ -36,15 +35,37 @@ public class BlogController {
     }
 
     private BlogPostDTO toDTO(BlogPost post) {
+        List<String> resolvedBody = post.getBody();
+        if ((resolvedBody == null || resolvedBody.isEmpty()) && post.getContent() != null && !post.getContent().isBlank()) {
+            resolvedBody = Arrays.stream(post.getContent().split("\\r?\\n+"))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toList());
+        }
+
+        String resolvedReadTime = post.getReadTime();
+        if ((resolvedReadTime == null || resolvedReadTime.isBlank()) && post.getReadTimeMinutes() != null) {
+            resolvedReadTime = post.getReadTimeMinutes() + " min";
+        }
+        if (resolvedReadTime == null || resolvedReadTime.isBlank()) {
+            resolvedReadTime = "4 min";
+        }
+
+        String resolvedExcerpt = post.getExcerpt();
+        if ((resolvedExcerpt == null || resolvedExcerpt.isBlank()) && resolvedBody != null && !resolvedBody.isEmpty()) {
+            String first = resolvedBody.get(0);
+            resolvedExcerpt = first.length() > 180 ? first.substring(0, 177) + "..." : first;
+        }
+
         return new BlogPostDTO(
                 post.getId(),
                 post.getSlug(),
                 post.getTitle(),
-                post.getCategory(),
-                post.getReadTime(),
+                post.getCategory() != null && !post.getCategory().isBlank() ? post.getCategory() : "Landscaping",
+                resolvedReadTime,
                 post.getImageUrl(),
-                post.getExcerpt(),
-                post.getBody(),
+                resolvedExcerpt,
+                resolvedBody,
                 post.getCreatedAt(),
                 post.getUpdatedAt()
         );
