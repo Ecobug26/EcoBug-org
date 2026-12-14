@@ -7,7 +7,8 @@ import AppNavbar from '@/components/shared/AppNavbar'
 import AppFooter from '@/components/shared/AppFooter'
 import { offbit } from '@/components/utils/utils'
 import { SearchBar, LoadingState } from '@/components/shared/ui'
-import { Plant, PlantAttribute } from '../types'
+import { Plant, PlantAttribute, PlantImage } from '../types'
+import { hydratePlant } from '../plantHelpers'
 
 interface PlantDetailPageProps {
   params: Promise<{ id: string }>
@@ -35,66 +36,117 @@ function writeSavedIds(ids: string[]): void {
   } catch {}
 }
 
-function MorePill() {
+function MorePill({
+  expanded,
+  onClick,
+}: {
+  expanded: boolean
+  onClick: () => void
+}) {
   return (
-    <span className='mt-1 inline-flex w-fit bg-[#1E3822] text-white text-[8px] leading-none font-bold tracking-widest px-2 py-0.5 rounded-full uppercase'>
-      MORE
-    </span>
+    <button
+      type='button'
+      onClick={onClick}
+      className='mt-1 inline-flex w-fit bg-[#1E3822] text-white text-[8px] leading-none font-bold tracking-widest px-2 py-0.5 rounded-full uppercase hover:opacity-85 cursor-pointer'
+    >
+      {expanded ? 'LESS' : 'MORE'}
+    </button>
   )
 }
 
 function AttributeBlock({ attribute }: { attribute: PlantAttribute }) {
+  const [expanded, setExpanded] = useState(false)
   const lines = attribute.lines ?? []
-  const showMorePill = attribute.more && attribute.heading.toLowerCase() !== 'plant form'
+  const showMorePill = Boolean(attribute.more)
 
   return (
     <div className='min-w-0 flex flex-col items-start'>
       <h4 className='font-extrabold text-[15px] sm:text-[16px] text-[#1E3822] dark:text-[#EAF2E4] leading-tight mb-0.5'>
         {attribute.heading}
       </h4>
-      <div className='space-y-0 w-full'>
+      <div className='space-y-0.5 w-full'>
         {lines.length === 0 ? (
-          <p className='text-[13px] leading-tight text-[#1E3822]/60 dark:text-[#EAF2E4]/60 italic'>Data Not Found</p>
+          <p className='text-[13px] leading-tight text-[#1E3822]/60 dark:text-[#EAF2E4]/60 italic'>
+            Data Not Found
+          </p>
         ) : (
           lines.map((line, i) => {
             const idx = line.indexOf(':')
             const hasLabel = idx > 0 && idx < line.length - 1
             const label = hasLabel ? line.slice(0, idx).trim() : null
             const value = hasLabel ? line.slice(idx + 1).trim() : line
+            const clampClass = expanded ? '' : 'line-clamp-2'
+
             return hasLabel ? (
-              <p key={`${line}-${i}`} className='text-[13px] sm:text-[14px] leading-tight text-[#1E3822] dark:text-[#EAF2E4]'>
-                <span className='font-bold'>{label}:</span> <span className='font-semibold'>{value}</span>
+              <p
+                key={`${line}-${i}`}
+                className={`text-[13px] sm:text-[14px] leading-tight text-[#1E3822] dark:text-[#EAF2E4] break-words ${clampClass}`}
+              >
+                <span className='font-bold'>{label}:</span>{' '}
+                <span className='font-semibold'>{value}</span>
               </p>
             ) : (
-              <p key={`${line}-${i}`} className='text-[13px] sm:text-[14px] font-semibold leading-tight text-[#1E3822] dark:text-[#EAF2E4]'>
+              <p
+                key={`${line}-${i}`}
+                className={`text-[13px] sm:text-[14px] font-semibold leading-tight text-[#1E3822] dark:text-[#EAF2E4] break-words ${clampClass}`}
+              >
                 {value}
               </p>
             )
           })
         )}
       </div>
-      {showMorePill && <MorePill />}
+      {showMorePill && (
+        <MorePill expanded={expanded} onClick={() => setExpanded((prev) => !prev)} />
+      )}
     </div>
   )
 }
 
-function PlantGallery({ plant }: { plant: Plant }) {
-  const images = (plant.images ?? []).filter((img) => img?.imageUrl).slice(0, 3)
-  const displayImages = [...images]
+function PlantGallery({
+  images,
+  scientificName,
+}: {
+  images: PlantImage[]
+  scientificName: string
+}) {
+  const sliced = images.slice(0, 3)
+  const displayImages = [...sliced]
   while (displayImages.length < 3) {
-    displayImages.push({ id: `placeholder-${displayImages.length}`, imageUrl: '/images/main_illu.png' })
+    displayImages.push({
+      id: `placeholder-${displayImages.length}`,
+      imageUrl: '/images/main_illu.png',
+    })
   }
 
   return (
     <div className='relative w-[280px] sm:w-[320px] h-[180px] sm:h-[200px] shrink-0 mx-auto lg:mx-0'>
       <div className='absolute top-0 right-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-10'>
-        <Image src={displayImages[0].imageUrl} alt={plant.scientificName} fill className='object-cover' unoptimized />
+        <Image
+          src={displayImages[0].imageUrl}
+          alt={scientificName}
+          fill
+          className='object-cover'
+          unoptimized
+        />
       </div>
       <div className='absolute top-[40px] left-0 w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-20'>
-        <Image src={displayImages[1].imageUrl} alt={plant.scientificName} fill className='object-cover' unoptimized />
+        <Image
+          src={displayImages[1].imageUrl}
+          alt={scientificName}
+          fill
+          className='object-cover'
+          unoptimized
+        />
       </div>
       <div className='absolute bottom-0 right-[20px] sm:right-[30px] w-[140px] sm:w-[160px] h-[100px] sm:h-[110px] bg-[#D9D9D9] rounded-[16px] border-[1.5px] border-black overflow-hidden z-30'>
-        <Image src={displayImages[2].imageUrl} alt={plant.scientificName} fill className='object-cover' unoptimized />
+        <Image
+          src={displayImages[2].imageUrl}
+          alt={scientificName}
+          fill
+          className='object-cover'
+          unoptimized
+        />
       </div>
     </div>
   )
@@ -190,7 +242,7 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
     setSaved(next.includes(plantId))
   }
 
-  const attributes = useMemo(() => plant?.attributes ?? [], [plant])
+  const hydrated = useMemo(() => (plant ? hydratePlant(plant) : null), [plant])
 
   return (
     <div className='min-h-screen flex flex-col bg-[#F4F8F0] dark:bg-[#102112]'>
@@ -208,7 +260,7 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
             <div className='flex justify-center py-10'>
               <LoadingState label='Loading plant...' />
             </div>
-          ) : error || !plant ? (
+          ) : error || !plant || !hydrated ? (
             <div className='bg-[#C4E6A9] dark:bg-[#253B25] rounded-[32px] p-5 sm:p-6 shadow-lg text-center'>
               <p className={`${offbit.className} text-lg font-bold text-[#1E3822] dark:text-white`}>
                 {error ? 'Failed to load plant' : 'Plant not found'}
@@ -249,24 +301,34 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
 
               <div className='flex flex-col-reverse lg:flex-row lg:justify-between lg:items-start gap-4 lg:gap-6'>
                 <div className='flex-1 min-w-0'>
-                  <h2 className={`${offbit.className} text-3xl sm:text-4xl md:text-[42px] font-bold uppercase text-[#1E3822] dark:text-[#EAF2E4] leading-[1.1] mb-0.5`}>
-                    {plant.scientificName}
+                  <h2
+                    className={`${offbit.className} text-3xl sm:text-4xl md:text-[42px] font-bold uppercase text-[#1E3822] dark:text-[#EAF2E4] leading-[1.1] mb-0.5`}
+                  >
+                    {hydrated.scientificName}
                   </h2>
-                  <p className={`${offbit.className} text-xl sm:text-[22px] uppercase text-[#1E3822] dark:text-[#EAF2E4] leading-tight opacity-90`}>
-                    {plant.subtitle}
+                  <p
+                    className={`${offbit.className} text-xl sm:text-[22px] uppercase text-[#1E3822] dark:text-[#EAF2E4] leading-tight opacity-90`}
+                  >
+                    {hydrated.subtitle}
                   </p>
 
                   <p className='text-[13px] sm:text-[14px] text-[#1E3822] dark:text-[#EAF2E4] mt-2 font-bold'>
-                    Common Names: <span className='font-normal uppercase ml-1'>{plant.commonNames}</span>
+                    Common Names:{' '}
+                    <span className='font-normal uppercase ml-1'>
+                      {hydrated.commonNames}
+                    </span>
                   </p>
                 </div>
 
-                <PlantGallery plant={plant} />
+                <PlantGallery
+                  images={hydrated.galleryImages}
+                  scientificName={hydrated.scientificName}
+                />
               </div>
 
               <div className='grid grid-cols-2 md:grid-cols-3 gap-x-3 lg:gap-x-6 gap-y-4 mt-6 sm:mt-8 w-full lg:w-[85%]'>
-                {attributes.length > 0 ? (
-                  attributes.map((attribute, i) => (
+                {hydrated.attributes.length > 0 ? (
+                  hydrated.attributes.map((attribute, i) => (
                     <AttributeBlock
                       key={`${attribute.heading}-${i}`}
                       attribute={attribute}
@@ -284,17 +346,21 @@ export default function PlantDetailPage({ params }: PlantDetailPageProps) {
                   <h3 className='font-bold text-[15px] sm:text-[16px] text-[#1E3822] dark:text-[#EAF2E4] mb-1.5'>
                     IUCN Conservation Status:
                   </h3>
-                  <span className={`${offbit.className} inline-block bg-[#F5A663] text-black text-[12px] font-bold px-4 py-1 rounded-full`}>
-                    {plant.iucnStatus || 'Data Not Found'}
+                  <span
+                    className={`${offbit.className} inline-block bg-[#F5A663] text-black text-[12px] font-bold px-4 py-1 rounded-full`}
+                  >
+                    {hydrated.iucnStatus}
                   </span>
                 </div>
 
                 <div className='w-full md:w-[45%] min-h-[100px] bg-[#A3C27D] dark:bg-[#1c3520] border-[1.5px] border-black dark:border-[#71CB51] rounded-[16px] px-4 py-3'>
-                  <h3 className={`${offbit.className} underline underline-offset-4 decoration-2 font-bold text-[13px] text-[#1E3822] dark:text-[#EAF2E4] uppercase`}>
+                  <h3
+                    className={`${offbit.className} underline underline-offset-4 decoration-2 font-bold text-[13px] text-[#1E3822] dark:text-[#EAF2E4] uppercase`}
+                  >
                     USES:
                   </h3>
                   <p className='text-[13px] leading-snug text-[#1E3822] dark:text-[#EAF2E4] mt-1'>
-                    {plant.uses || 'Data Not Found'}
+                    {hydrated.uses}
                   </p>
                 </div>
               </div>

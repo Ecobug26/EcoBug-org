@@ -16,7 +16,7 @@ function CardField({
   align = 'left',
 }: {
   label: string
-  value?: string
+  value?: string | null
   align?: 'left' | 'right'
 }) {
   const displayValue = value && value.trim() ? value : '—'
@@ -41,6 +41,10 @@ function CardField({
 
 export const PlantCard: React.FC<PlantCardProps> = ({ plant }) => {
   const router = useRouter()
+  const cardImageSrc =
+    plant.imageUrl && plant.imageUrl.trim()
+      ? plant.imageUrl.trim()
+      : '/images/main_illu.png'
 
   const handleCardClick = () => router.push(`/webtool/plantbank/${plant.id}`)
 
@@ -51,7 +55,7 @@ export const PlantCard: React.FC<PlantCardProps> = ({ plant }) => {
     >
       <div className='relative w-1/2 bg-[#D9D9D9] border-2 border-black overflow-hidden'>
         <Image
-          src={plant.imageUrl}
+          src={cardImageSrc}
           alt={plant.scientificName}
           fill
           className='object-cover group-hover:scale-105 transition-transform duration-300'

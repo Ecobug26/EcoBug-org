@@ -107,7 +107,7 @@ public class PlantController {
                                         a.getLines(),
                                         a.getMore()))
                                 .collect(Collectors.toList())
-                        : null;
+                        : List.of();
 
         List<PlantImageDTO> imageDTOs =
                 plant.getImages() != null
@@ -121,20 +121,43 @@ public class PlantController {
                                 .collect(Collectors.toList())
                         : List.of();
 
-        return new PlantDTO(
-                plant.getId(),
-                plant.getScientificName(),
-                plant.getSubtitle(),
-                plant.getCommonNames(),
-                plant.getImageUrl(),
-                plant.getPlantType(),
-                plant.getFoliageColour(),
-                plant.getClimaticZone(),
-                plant.getKeywords(),
-                plant.getIucnStatus(),
-                plant.getUses(),
-                attrDTOs,
-                imageDTOs
-        );
+        PlantDTO dto = new PlantDTO();
+        dto.setId(plant.getId());
+        dto.setScientificName(plant.getScientificName());
+        dto.setSubtitle(plant.getSubtitle());
+        dto.setCommonNames(plant.getCommonNames());
+        dto.setImageUrl(plant.getImageUrl());
+        dto.setPlantType(plant.getPlantType());
+        dto.setFoliageColour(plant.getFoliageColour());
+        dto.setClimaticZone(plant.getClimaticZone());
+        dto.setKeywords(plant.getKeywords());
+        dto.setIucnStatus(plant.getIucnStatus());
+        dto.setUses(plant.getUses());
+
+        dto.setPlantForm(plant.getPlantForm());
+        dto.setHabitatSystem(plant.getHabitatSystem());
+        dto.setHabitatType(plant.getHabitatType());
+        dto.setNaturalHabitat(plant.getNaturalHabitat());
+        dto.setFoliageHabitat(plant.getFoliageHabitat());
+        dto.setFlowerColour(plant.getFlowerColour());
+        dto.setFlowerCharacteristic(plant.getFlowerCharacteristic());
+        dto.setFloweringFruitSeason(plant.getFloweringFruitSeason());
+        dto.setFruit(plant.getFruit());
+        dto.setSeedBearingStructure(plant.getSeedBearingStructure());
+        dto.setFruitDescription(plant.getFruitDescription());
+        dto.setClimateCondition(plant.getClimateCondition());
+        dto.setAgroClimaticZone(plant.getAgroClimaticZone());
+        dto.setSoilType(plant.getSoilType());
+        dto.setGrowthHabit(plant.getGrowthHabit());
+        dto.setGrowthHeight(plant.getGrowthHeight());
+        dto.setCanopySpread(plant.getCanopySpread());
+        dto.setLeafDescription(plant.getLeafDescription());
+        dto.setTypicalLifespan(plant.getTypicalLifespan());
+        dto.setSourceUrls(plant.getSourceUrls());
+        dto.setSourceData(plant.getSourceData());
+
+        dto.setAttributes(attrDTOs);
+        dto.setImages(imageDTOs);
+        return dto;
     }
 }
