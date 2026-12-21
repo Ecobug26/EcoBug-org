@@ -5,6 +5,7 @@ import AppNavbar from '@/components/shared/AppNavbar'
 import AppFooter from '@/components/shared/AppFooter'
 import { offbit } from '@/components/utils/utils'
 import CheckoutButton, { PlanCode } from './CheckoutButton'
+import Link from 'next/link'
 
 type PlanOption = {
   code: PlanCode
@@ -99,7 +100,32 @@ export default function CheckoutPage() {
           <p className='font-geist-sans font-medium text-[15px] text-center text-[#1B2B1E] dark:text-[#EAF2E4]'>
             Selected: {selectedPlan.description}
           </p>
+            <p className='font-geist-sans font-medium text-[15px] text-center text-[#1B2B1E] dark:text-[#EAF2E4]'>
+            Selected: {selectedPlan.description}
+          </p>
 
+          <p className='font-geist-sans text-xs leading-relaxed text-center text-[#40543F] dark:text-[#9BAE95] max-w-sm'>
+            By continuing, you agree to our{' '}
+            <Link
+              href='/terms-and-conditions'
+              className='underline underline-offset-2 text-[#1B2B1E] dark:text-[#EAF2E4] hover:opacity-80'
+            >
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link
+              href='/privacy-policy'
+              className='underline underline-offset-2 text-[#1B2B1E] dark:text-[#EAF2E4] hover:opacity-80'
+            >
+              Privacy Policy
+            </Link>
+            , including trial, billing, and cancellation terms.
+          </p>
+
+          <CheckoutButton
+            planCode={selectedPlan.code}
+            description={selectedPlan.description}
+          />
           <CheckoutButton
             planCode={selectedPlan.code}
             description={selectedPlan.description}

@@ -28,52 +28,56 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateAccessToken(String email) {
-    return buildToken(email, accessTokenExpiration, "access");
-}
+    public String generateAccessToken(String email, String sessionId) {
+        return buildToken(email, sessionId, accessTokenExpiration, "access");
+    }
 
-public String generateRefreshToken(String email) {
-    return buildToken(email, refreshTokenExpiration, "refresh");
-}
+    public String generateRefreshToken(String email, String sessionId) {
+        return buildToken(email, sessionId, refreshTokenExpiration, "refresh");
+    }
 
-private String buildToken(
-        String email,
-        long expiration,
-        String tokenType) {
+    private String buildToken(
+            String email,
+            String sessionId,
+            long expiration,
+            String tokenType) {
 
-    return Jwts.builder()
-            .subject(email)
-            .claim("tokenType", tokenType)
-            .issuedAt(new Date())
-            .expiration(new Date(System.currentTimeMillis() + expiration))
-            .signWith(getSigningKey())
-            .compact();
-}
+        return Jwts.builder()
+                .subject(email)
+                .claim("tokenType", tokenType)
+                .claim("sid", sessionId)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(getSigningKey())
+                .compact();
+    }
 
     public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
     }
+
+    public String extractSessionId(String token) {
+        return extractClaim(token, claims -> claims.get("sid", String.class));
+    }
+
     public boolean isTokenType(String token, String expectedType) {
-    String tokenType = extractClaim(
-            token,
-            claims -> claims.get("tokenType", String.class)
-    );
+        String tokenType = extractClaim(
+                token,
+                claims -> claims.get("tokenType", String.class)
+        );
+        return expectedType.equals(tokenType);
+    }
 
-    return expectedType.equals(tokenType);
-}
     public boolean isTokenValid(String token, String email) {
-
         return email.equals(extractEmail(token))
                 && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {
-
         return extractExpiration(token).before(new Date());
     }
 
     private Date extractExpiration(String token) {
-
         return extractClaim(token, Claims::getExpiration);
     }
 

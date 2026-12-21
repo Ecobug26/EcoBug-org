@@ -1,5 +1,6 @@
 package com.ecobug.security;
 
+import com.ecobug.entity.User;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,7 +23,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public JwtAuthenticationFilter(
             JwtService jwtService,
             CustomUserDetailsService userDetailsService) {
-
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
     }
@@ -43,33 +43,45 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String jwt = authHeader.substring(7);
         try {
-    String email = jwtService.extractEmail(jwt);
+            String email = jwtService.extractEmail(jwt);
 
-    if (email != null &&
-        SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (email != null &&
+                SecurityContextHolder.getContext().getAuthentication() == null) {
 
-        UserDetails userDetails =
-                userDetailsService.loadUserByUsername(email);
+                UserDetails userDetails =
+                        userDetailsService.loadUserByUsername(email);
 
-        if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
+                if (jwtService.isTokenValid(jwt, userDetails.getUsername())
+                        && jwtService.isTokenType(jwt, "access")) {
 
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities());
+                    String tokenSessionId = jwtService.extractSessionId(jwt);
+                    User user = ((CustomUserDetails) userDetails).getUser();
 
-            authToken.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request));
+                    if (tokenSessionId == null
+                            || !tokenSessionId.equals(user.getActiveSessionId())) {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"error\":\"SESSION_REVOKED\"}");
+                        return;
+                    }
 
-            SecurityContextHolder.getContext()
-                    .setAuthentication(authToken);
+                    UsernamePasswordAuthenticationToken authToken =
+                            new UsernamePasswordAuthenticationToken(
+                                    userDetails,
+                                    null,
+                                    userDetails.getAuthorities());
+
+                    authToken.setDetails(
+                            new WebAuthenticationDetailsSource()
+                                    .buildDetails(request));
+
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(authToken);
+                }
+            }
+        } catch (Exception ignored) {
+            // Invalid or expired JWT. Continue without authentication.
         }
-    }
-} catch (Exception ignored) {
-    // Invalid or expired JWT. Continue without authentication.
-}
 
         filterChain.doFilter(request, response);
     }
