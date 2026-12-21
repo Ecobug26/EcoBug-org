@@ -58,7 +58,7 @@ const foundersRow2: Founder[] = [
     name: 'Suryakanth Ravikanth',
     story:
       'A person guided by principles and actions of business and start-ups, he vies to integrate the subject of landscaping into it. With the role of Operating Officer, he oversees hiring, work management, networking and progress of the company.',
-    image: '/images/suryakanth.jpeg',
+    image: '/images/surya.jpeg',
   },
   {
     role: 'Chief Financial Officer',
@@ -72,7 +72,7 @@ const foundersRow2: Founder[] = [
     name: 'K Siri Prerana',
     story:
       'An environmentalist who believes that nature impacts lives and spaces beyond psychological and physiological ways, she bids to convey our vision and mission to others. She actively engages and ensures outreach, branding and adequate social media presence.',
-    image: '/images/prerana.jpeg',
+    image: '/images/siri.jpeg',
   },
   {
     role: 'Chief Creative Office',

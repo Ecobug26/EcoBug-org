@@ -9,6 +9,8 @@ const LINKS = [
   { label: 'Careers', href: '/careers' },
   { label: 'Contact Us', href: '/contact' },
   { label: 'About', href: '/about' },
+  { label: 'Privacy Policy', href: '/privacy-policy' },
+  { label: 'Terms & Conditions', href: '/terms-and-conditions' },
 ]
 
 /* ---------- Dot-matrix font ---------- */

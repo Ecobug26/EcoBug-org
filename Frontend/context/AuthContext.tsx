@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { getCurrentUser } from '@/lib/api'
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+
 export type User = {
   id: string
   fullName: string
@@ -23,7 +25,7 @@ type AuthContextType = {
   user: User | null
   loading: boolean
   refreshUser: () => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -36,10 +38,26 @@ export function AuthProvider({
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    localStorage.removeItem('email')
+  const logout = useCallback(async () => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('accessToken')
+
+      if (API_URL && token) {
+        try {
+          await fetch(`${API_URL}/api/auth/logout`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        } catch {
+          // Ignore network failures and still clear local auth state
+        }
+      }
+
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('email')
+    }
+
     setUser(null)
   }, [])
 

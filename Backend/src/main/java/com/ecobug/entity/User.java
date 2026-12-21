@@ -40,7 +40,10 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    @PrePersist
+    @Column(name = "active_session_id", length = 64)
+    private String activeSessionId;
+
+    @PrePersist 
     public void prePersist() {
         createdAt = LocalDateTime.now();
 
