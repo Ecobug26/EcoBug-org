@@ -25,23 +25,45 @@ public interface StrategyRepository extends JpaRepository<Strategy, Long> {
     @Query("SELECT DISTINCT s.category FROM Strategy s WHERE s.category IS NOT NULL ORDER BY s.category ASC")
     List<String> findAllDistinctCategories();
 
+    // Search WITHOUT category filter (ALL)
     @Query(
         value = "SELECT s FROM Strategy s " +
-                "WHERE (:category IS NULL OR LOWER(s.category) = LOWER(:category)) " +
-                "AND (" +
+                "WHERE (" +
                 "  LOWER(COALESCE(s.title, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                 "  LOWER(COALESCE(s.category, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                "  LOWER(COALESCE(CAST(s.summary AS string), '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                "  LOWER(COALESCE(CAST(s.fullDescription AS string), '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.summary, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.fullDescription, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                 "  EXISTS (SELECT 1 FROM s.keywords k WHERE LOWER(k) LIKE LOWER(CONCAT('%', :search, '%')))" +
                 ")",
         countQuery = "SELECT COUNT(s) FROM Strategy s " +
-                "WHERE (:category IS NULL OR LOWER(s.category) = LOWER(:category)) " +
+                "WHERE (" +
+                "  LOWER(COALESCE(s.title, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.category, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.summary, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.fullDescription, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  EXISTS (SELECT 1 FROM s.keywords k WHERE LOWER(k) LIKE LOWER(CONCAT('%', :search, '%')))" +
+                ")"
+    )
+    Page<Strategy> searchStrategies(@Param("search") String search, Pageable pageable);
+
+    // Search WITH category filter
+    @Query(
+        value = "SELECT s FROM Strategy s " +
+                "WHERE LOWER(s.category) = LOWER(:category) " +
                 "AND (" +
                 "  LOWER(COALESCE(s.title, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                 "  LOWER(COALESCE(s.category, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                "  LOWER(COALESCE(CAST(s.summary AS string), '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                "  LOWER(COALESCE(CAST(s.fullDescription AS string), '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.summary, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.fullDescription, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  EXISTS (SELECT 1 FROM s.keywords k WHERE LOWER(k) LIKE LOWER(CONCAT('%', :search, '%')))" +
+                ")",
+        countQuery = "SELECT COUNT(s) FROM Strategy s " +
+                "WHERE LOWER(s.category) = LOWER(:category) " +
+                "AND (" +
+                "  LOWER(COALESCE(s.title, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.category, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.summary, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                "  LOWER(COALESCE(s.fullDescription, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                 "  EXISTS (SELECT 1 FROM s.keywords k WHERE LOWER(k) LIKE LOWER(CONCAT('%', :search, '%')))" +
                 ")"
     )

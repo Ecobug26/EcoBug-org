@@ -54,9 +54,11 @@ public class StrategyController {
                 : null;
 
         Page<Strategy> strategyPage;
-        if (normalizedSearch != null) {
+        if (normalizedSearch != null && normalizedCategory != null) {
             strategyPage = strategyRepository.searchAndFilterStrategies(
                     normalizedCategory, normalizedSearch, pageable);
+        } else if (normalizedSearch != null) {
+            strategyPage = strategyRepository.searchStrategies(normalizedSearch, pageable);
         } else if (normalizedCategory != null) {
             strategyPage = strategyRepository.findByCategoryIgnoreCase(normalizedCategory, pageable);
         } else {
