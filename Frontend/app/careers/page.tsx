@@ -11,15 +11,25 @@ export const metadata: Metadata = {
     'Join the EcoBug team — open roles in design, engineering and data science as we build sustainable landscape consultant software.',
 }
 
-/**
- * Careers page — matches Figma ECOBUG1 frames 168:2731 (light),
- * 195:3613 (dark) and 312:9632 (mobile 428w).
- * Desktop: intro pad 140/120/20, header 1030w (serif 80 + dot ECOBUG 128,
- * gap -8), listings 820w gap 16, cards r16 pad40 (616 text col + 100x38
- * button, gap 24). Mobile: pad top 75, header 64/96, card row is an 80px
- * title column + 122 gap + button, with the description (15/18) below.
- */
 const APPLY_EMAIL = 'connect.ecobug@gmail.com'
+
+function getGmailComposeUrl(job: Job) {
+  const subject = `Application: ${job.title}`
+  const body = [
+    `Hi EcoBug team,`,
+    ``,
+    `I would like to apply for the ${job.title} role.`,
+    ``,
+    `- Brief description:`,
+    `- Education background:`,
+    `- Previous experiences / projects / samples:`,
+    `- Why I want to apply:`,
+  ].join('\n')
+
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    APPLY_EMAIL
+  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
 
 function JobCard({ job }: { job: Job }) {
   return (
@@ -32,28 +42,63 @@ function JobCard({ job }: { job: Job }) {
           {job.title}
         </h2>
 
-        {/* Meta data: type · location (Futura PT 14 + Geist Mono separator) */}
+        {/* Meta data: type · location · tenure · remuneration */}
         <div className='flex gap-2 flex-wrap font-geist-sans text-[14px] leading-[14px] text-[#577F29] dark:text-[#A8C686]'>
           <span>{job.type}</span>
           <span className='font-geist-mono text-[#6C6C6C]'>·</span>
           <span>{job.location}</span>
+          {job.tenure && (
+            <>
+              <span className='font-geist-mono text-[#6C6C6C]'>·</span>
+              <span>{job.tenure}</span>
+            </>
+          )}
+          {job.remuneration && (
+            <>
+              <span className='font-geist-mono text-[#6C6C6C]'>·</span>
+              <span>{job.remuneration}</span>
+            </>
+          )}
         </div>
       </div>
 
       {/* Button secondary: 100x38 black, Geist Mono 500/14 */}
       <a
-        href={`mailto:${APPLY_EMAIL}?subject=${encodeURIComponent(
-          `Application: ${job.title}`
-        )}`}
-        aria-label={`View role: ${job.title}`}
+        href={getGmailComposeUrl(job)}
+        target='_blank'
+        rel='noopener noreferrer'
+        aria-label={`Apply for ${job.title} via Gmail`}
         className='justify-self-start w-[100px] h-[38px] inline-flex items-center justify-center bg-black text-white font-geist-mono font-medium text-[14px] leading-[14px] select-none cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_5px_0_rgba(0,0,0,0.35)] active:translate-y-0.5 active:shadow-[0_2px_0_rgba(0,0,0,0.35)] hover:opacity-95'
       >
-        View role
+        Apply
       </a>
 
-      <p className='sm:col-span-2 lg:col-span-1 font-geist-sans text-[15px] leading-[18px] lg:text-[20px] lg:leading-[24px] tracking-[-0.04em] text-[#40543F] dark:text-[#9BAE95]'>
-        {job.description}
-      </p>
+      <div className='sm:col-span-2 lg:col-span-1 flex flex-col gap-3'>
+        <p className='font-geist-sans text-[15px] leading-[18px] lg:text-[20px] lg:leading-[24px] tracking-[-0.04em] text-[#40543F] dark:text-[#9BAE95]'>
+          {job.description}
+        </p>
+
+        {(job.workStyle || job.perks) && (
+          <div className='flex flex-col gap-1 font-geist-sans text-[14px] leading-[20px] text-[#577F29] dark:text-[#A8C686]'>
+            {job.workStyle && (
+              <p>
+                <span className='font-medium text-[#1B2B1E] dark:text-[#EAF2E4]'>
+                  Work:
+                </span>{' '}
+                {job.workStyle}
+              </p>
+            )}
+            {job.perks && (
+              <p>
+                <span className='font-medium text-[#1B2B1E] dark:text-[#EAF2E4]'>
+                  Perks:
+                </span>{' '}
+                {job.perks}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   )
 }
@@ -93,4 +138,3 @@ export default function Careers() {
     </div>
   )
 }
-
